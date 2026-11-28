@@ -1024,10 +1024,12 @@ export function startNav(v) {
     for (const el of [body, body.firstElementChild]) {
       if (!el) continue;
       const scrolls = /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1;
-      const kids = el.children,
+      // the things that show: the player's last child is its hidden <audio>, which measures nothing, and its card never
+      // faded at the foot with four songs and two buttons still below (the clutter round, 28 Nov 2026)
+      const kids = [...el.children].map((k) => k.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0),
         box = el.getBoundingClientRect(),
-        first = kids[0]?.getBoundingClientRect(),
-        last = kids[kids.length - 1]?.getBoundingClientRect();
+        first = kids[0],
+        last = kids[kids.length - 1];
       el.toggleAttribute("data-up", !!(scrolls && first && first.top < box.top - 4));
       el.toggleAttribute("data-down", !!(scrolls && last && last.bottom > box.bottom + 4));
     }

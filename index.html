@@ -508,7 +508,8 @@
          Nov 2026, the clutter round) */
       @media (pointer: coarse) {
         body:not(.upright) #win .body {
-          margin-top: 34px;
+          /* as tall as the X is drawn (a finger's size at any --k), less the card's padding above the words */
+          margin-top: calc(44px * max(1, 1 / var(--k, 1)) - 8px);
         }
       }
       @media (prefers-reduced-motion: reduce) {
