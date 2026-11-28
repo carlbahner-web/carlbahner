@@ -197,12 +197,13 @@ export const WORDS = {
       /* and Homegrown, moved off the book: "i'd rather put that inside the studioland page" (Carl, 8 Nov 2026). Its line is
          Homegrown's motto, his: "Habits not hacks works great" (20 Oct 2026, in the marketing session) */
       {
-        title: "Homegrown",
+        title: "HOMEGROWN",
         /* a better line for it: "we need a better description for homegrown", then "Look at the homegrown landing page"
            (Carl, 9 Nov 2026, the officers' fixes quiz). The landing page's own sentence, his ("Yes use the longer one
            except say outreach and project management instead of outreach and follow-ups", 12 Oct 2026; ss-frontend
            src/lib/productName.ts LINK_DESCRIPTION), then his motto, which was here alone */
-        text: ["Homegrown is a CRM for music producers and mixing engineers that turns outreach and project management into a game, one artist at a time. Habits not hacks."],
+        // HOMEGROWN in capitals, as he writes it wherever a person reads it (17 Nov 2026; "Do it", the clutter round, 28 Nov)
+        text: ["HOMEGROWN is a CRM for music producers and mixing engineers that turns outreach and project management into a game, one artist at a time. Habits not hacks."],
         link: { words: "VISIT HOMEGROWN", href: "https://homegrownapp.io", calm: true },
       },
     ],
@@ -211,7 +212,7 @@ export const WORDS = {
      9 Nov 2026), the title, line and button he picked. Its one action boils, as a card's one action does */
   "wild-ride": {
     title: "Buzz’s Wild Ride",
-    text: ["Buzz lives in Homegrown, the app I built for producers and engineers. When he’s not helping people with their outreach, he’s riding this coaster with no brakes and WAY too much coffee."],
+    text: ["Buzz lives in HOMEGROWN, the app I built for producers and engineers. When he’s not helping people with their outreach, he’s riding this coaster with no brakes and WAY too much coffee."],
     link: { words: "LET’S RIDE", href: "https://buzzs-wild-ride.netlify.app/" },
   },
   contact: {
@@ -614,10 +615,21 @@ export function startNav(v) {
     ].map(([x, y]) => [0, 1, 2].map((i) => e[i] * x + e[4 + i] * y + e[12 + i]));
   }
   // the part of the screen the window leaves, in -1..1: its middle and how much of it the thing may fill
+  const SIDEWAYS_PHONE = () => !upright() && matchMedia("(pointer: coarse)").matches;
+  // his laptop cameras (src/viewtune.mjs) are for a laptop's card; a phone on its side frames the thing beside its own
+  const laptopCamera = (h) => !upright() && !SIDEWAYS_PHONE() && cameraFor(h);
   function room() {
     // a phone upright: what is left over the card (index.html .upright #win.sheet, UPRIGHT_CARD of the screen from the
     // bottom), its middle and eight tenths of its height
     if (upright()) return { x: 0, y: UPRIGHT_CARD, w: 1.6, h: 1.6 * (1 - UPRIGHT_CARD) };
+    /* A PHONE ON ITS SIDE: the card drawn at --k (src/stage.mjs, halfway since 28 Nov 2026), the thing framed in the part of
+       the room the card leaves open to its left, so it shows beside its card: at full size every card hid its thing (the
+       clutter round, 28 Nov 2026) */
+    if (SIDEWAYS_PHONE()) {
+      const k = parseFloat(getComputedStyle(document.querySelector("#stage")).getPropertyValue("--k")) || 1;
+      const f = Math.min(1, Math.max(0.2, 1 - ((620 + 16) * k) / view().width));
+      return { x: -1 + f, y: 0, w: 1.7 * f, h: 1.3 };
+    }
     if (view().width < 900 || view().height < 500) return { x: -0.5, y: 0, w: 0.75, h: 1.3 };
     return { x: -0.46, y: 0.02, w: 0.92, h: 1.2 }; // the room left of a window 46% wide (index.html #win.sheet)
   }
@@ -1125,7 +1137,7 @@ export function startNav(v) {
       }
     // a lean is the only move: the turn holds where it is while the camera walks over (studio.mjs THE LEAN)
     // his saved cameras (viewtune.mjs) are for a laptop's card; a phone upright frames the thing in the top half
-    const to = t.leaning ? { yaw: cam.yaw, pitch: cam.pitch, fov: cam.fov } : (!upright() && cameraFor(t.hash)) || frame(t);
+    const to = t.leaning ? { yaw: cam.yaw, pitch: cam.pitch, fov: cam.fov } : laptopCamera(t.hash) || frame(t);
     if (touches && !jump && !pressed)
       pressed = {
         t,
@@ -1355,7 +1367,7 @@ export function startNav(v) {
       if (L) v.lean?.(true, L);
       return;
     }
-    set((!upright() && cameraFor(open.hash)) || frame(open));
+    set(laptopCamera(open.hash) || frame(open));
   }
   /* FOR THE ROOM'S SOUNDS (src/sound.mjs), repeating one moment for Carl on his room sound page: a thing opened and
      closed as a click would, the camera turned onto any decoration, the light under the pointer put on one */

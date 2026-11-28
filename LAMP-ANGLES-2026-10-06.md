@@ -28,7 +28,7 @@ decoration hidden, the camera stood wherever Carl's free camera can stand (FREE 
 turn to it). 9 turns × 3 tilts, at the opening lens and at Carl's closest (4), the Height as saved and at 0, 1440×900,
 the boil held and the clock frozen. Tilted up past about 0.62 the camera walks under the floor, so the top row is
 tilted 0.6. Every panel says its turn, tilt and lens on the picture, and "Carl only" where a visitor's camera cannot
-stand. The sheets, before and after, are in `sweeps/lamp-angles-2026-10-06/`:
+stand. The sheets, before and after, are in the October sweeps page (https://claude.ai/artifact/SQ2VLGoshkmWhjkwRnV9Ee; in the repo's `sweeps/` folder until 28 Nov 2026):
 
 - `*-1-whole-lamp-height-saved.jpg`, `*-1-whole-lamp-height-0.jpg`: the whole lamp, every turn and tilt
 - `*-2-necks-and-collar-height-*.jpg`: closest lens, framed on the necks and collar

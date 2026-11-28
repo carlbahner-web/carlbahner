@@ -74,8 +74,10 @@ export function fitStage() {
      came out a quarter of its size, SUBMIT and the X too small to tap, and a laptop zoomed to 200% got no bigger words.
      "Stop shrinking below a height, scroll instead" (Carl, 9 Nov 2026, the officers' fixes quiz). So the card scales with
      the room down to K_MIN and no further, its words scrolling inside it, never wider than the room leaves. */
-  /* then full size: "Full size" (Carl, 9 Nov 2026, the consistency officer's question; three quarters until then) */
-  const K_MIN = 1;
+  /* then full size: "Full size" (Carl, 9 Nov 2026, the consistency officer's question; three quarters until then). Then, on
+     a phone on its side, where the full-size card hid the thing it is about every time: halfway between full size and three
+     quarters ("halfway could maybe be better?", then "yes", Carl, 28 Nov 2026, the clutter round). A laptop keeps full size. */
+  const K_MIN = matchMedia("(pointer: coarse)").matches ? 0.875 : 1;
   el.style.setProperty("--k", String(tall ? (window.PHONE_PREVIEW ? w : innerWidth) / 390 : Math.min(Math.max(w / CARD_REF, K_MIN), Math.max(w / CARD_REF, (w - 32) / 620))));
   box = { left: x, top: (innerHeight - h) / 2, width: w, height: h };
   // turned while typing: the box with the cursor brought back into sight once the card has its new shape
