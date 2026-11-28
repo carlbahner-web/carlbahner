@@ -460,6 +460,13 @@
       .upright #win.sheet.full {
         top: 8px;
       }
+      /* A SHORT CARD ENDS UNDER ITS LAST BUTTON on a phone too, its top no higher than the bottom 65% below: Buzz's card was
+         a third empty cream. As a laptop's has since 9 Nov ("That looks better"); "Do it" (Carl, 28 Nov 2026, the clutter
+         round). The player and the long cards still reach up to the 65%. */
+      .upright #win.sheet:not(.full) {
+        top: auto;
+        max-height: calc(100% - var(--half, 50%) - 8px);
+      }
       /* THE BOTTOM 65% AGAIN: every card on a phone filled the screen for a day ("Whole screen", Carl, 9 Nov 2026, the
          officers' fixes quiz), then: "Can we make the mobile version card sixes back to the 2/3 or whatever we had instead
          of full? Now I can't see the record player deck" (Carl, 9 Nov 2026). So the card is the bottom 65% (UPRIGHT_CARD)
@@ -496,6 +503,14 @@
          the button (his officers' quiz, 7 Nov 2026: "Do them all") */
       .upright #win .body {
         margin-top: 34px;
+      }
+      /* and on a phone on its side, where it sat over the contact form's boxes as they scrolled under it ("Do it", Carl, 28
+         Nov 2026, the clutter round) */
+      @media (pointer: coarse) {
+        body:not(.upright) #win .body {
+          /* as tall as the X is drawn (a finger's size at any --k), less the card's padding above the words */
+          margin-top: calc(44px * max(1, 1 / var(--k, 1)) - 8px);
+        }
       }
       @media (prefers-reduced-motion: reduce) {
         #win,
@@ -596,6 +611,9 @@
         margin-left: -10px;
         padding-right: 10px;
         margin-right: -10px;
+        /* and 6px under the last button, for its drawn line: without it the card came out 6px short of its words and cut
+           VISIT HOMEGROWN's bottom line (the clutter round, 28 Nov 2026: "Do it") */
+        padding-bottom: 6px;
         /* and no scrollbar of its own: "padding is still cutting stuff off" (Carl, 8 Nov 2026, the player's two buttons cut
            on the right). A Mac set to always show scrollbars put one inside this box, taking the room the buttons' line
            runs in; the faded edge (WHILE THERE IS MORE TO SCROLL) already says there is more */
@@ -645,8 +663,8 @@
         cursor: pointer;
       }
       /* the quiet one: its line and no fill, beside the one mustard action (Spotify under the songs, 7 Nov 2026) */
-      /* NOW PLAYING (src/nav.mjs): a song left playing, in the room's bottom corner (on a phone upright, its top, clear of
-         the card), its name and a pause and a stop, drawn as the cards are */
+      /* NOW PLAYING (src/nav.mjs): a song left playing, in the room's bottom corner, its name and a pause and a stop, drawn
+         as the cards are */
       .now-playing {
         position: absolute;
         left: 16px;
@@ -662,19 +680,23 @@
         color: #2c2c2a;
         font: 400 14px/1.2 "DM Sans", system-ui, sans-serif;
       }
+      /* OFF THE WORDS ON THE WALLS: on a phone it sits on the rug, where no word is. Upright it was at the top until 28 Nov
+         2026, over QUOTES, and the clutter round's helper could not find the quotes page with a song playing; on its side it
+         sat over LISTEN. "Do it" (Carl, 28 Nov 2026, the clutter round's quiz). */
       .upright .now-playing {
-        top: 12px;
-        bottom: auto;
-      }
-      /* and at the bottom while a card is open, out of the way of the card's close X: "Move it out of the way" (Carl, 9 Nov
-         2026, the officers' fixes quiz; the delight officer found a tap on the X stopping the song instead). The card's
-         words scroll clear of it. */
-      .upright.win-open .now-playing {
-        top: auto;
         bottom: 12px;
       }
-      .upright.win-open:has(.now-playing) #win .body {
-        padding-bottom: 76px;
+      @media (pointer: coarse) {
+        body:not(.upright) .now-playing {
+          left: 50%;
+          transform: translateX(-50%);
+        }
+      }
+      /* and a card open on a phone upright ends above it, so nothing on the card scrolls under it (it ran under it, over
+         the contact form's Subject box, until 28 Nov 2026: "Do it", the clutter round) */
+      .upright.win-open:has(.now-playing) #win.sheet {
+        bottom: 84px;
+        max-height: calc(100% - var(--half, 50%) - 84px);
       }
       /* and wherever else a card open meets it (a phone on its side, a laptop window under about 1000 wide), the card's
          foot makes room for it, by as much as it covers (src/nav.mjs NOW PLAYING OUT OF THE CARD'S WAY) */
@@ -1219,12 +1241,8 @@
       .sleeve-pick[data-state="deck"] .slot.sleeve {
         opacity: 0.55;
       }
-      .sleeve-pick[data-state="deck"] .track-name {
-        font-weight: 700;
-      }
-      .sleeve-pick.on .track-name {
-        font-weight: 700;
-      }
+      /* the playing song's words keep their weight: bold, they ran a line longer and pushed the covers below down under
+         the thumb; the faded cover and the deck already say which is on ("Do it", Carl, 28 Nov 2026, the clutter round) */
       .sleeve-pick .track-name {
         font-size: var(--fs-small);
       }

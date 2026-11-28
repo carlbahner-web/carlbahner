@@ -30,7 +30,7 @@ each with a labelled before and after (`answer-*.png`):
 
 ## What was fixed
 
-Each has a labelled before and after in `sweeps/edges-2026-10-06/` (a film for anything that moves). How much and when
+Each has a labelled before and after in the October sweeps page (https://claude.ai/artifact/SQ2VLGoshkmWhjkwRnV9Ee; in the repo's `sweeps/` folder until 28 Nov 2026) (a film for anything that moves). How much and when
 anything boils is unchanged: the four that open boil whole at rest, outline only while one is open, the rest still,
 nothing under reduced motion.
 
