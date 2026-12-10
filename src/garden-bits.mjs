@@ -485,3 +485,12 @@ function buildFold(panel, from, heights, backwards, done, fill) {
   frame();
   return stop;
 }
+
+/* A HIGHLIGHTED LETTER'S NUDGE, copied from Homegrown's carousel editor (ss-frontend src/lib/carousel.ts letterNudge,
+   unchanged but for its types): how far one letter of a highlighted word sits from its place, and how far it turns, in
+   one drawing of the boil. `amount` is the carousel's "Highlight boil", 1.5 px on its slides. */
+export function letterNudge(seed, amount) {
+  let x = (Math.abs(Math.round(seed)) * 9301 + 49297) % 233280;
+  const rnd = () => ((x = (x * 9301 + 49297) % 233280), x / 233280) * 2 - 1;
+  return { dx: rnd() * amount * 0.6, dy: rnd() * amount * 0.6, turn: rnd() * amount * 0.012 };
+}

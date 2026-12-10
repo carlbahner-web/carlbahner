@@ -13,7 +13,7 @@
    button, yes. Showing it once per visitor: not yes, so it shows on every visit and nothing is kept in the visitor's
    browser. The letter before the flyover: not yes, so the flyover lands first and the letter unfolds on the still room. */
 import { drawBox } from "./nav.mjs";
-import { foldOut, CARD_FOLD } from "./garden-bits.mjs";
+import { foldOut, CARD_FOLD, letterNudge, BOIL_ORDER, BOIL_MS } from "./garden-bits.mjs";
 import { upright } from "./stage.mjs";
 
 /* HIS WORDS (10 Dec 2026), word for word, capitals included. They were the eye painting's card's until the letter took
@@ -41,6 +41,47 @@ function said(text, tag = "p", cls = "") {
   const e = el(tag, cls);
   text.split(/\*([^*]+)\*/).forEach((part, i) => e.append(i % 2 ? el("span", "hi", { textContent: part }) : document.createTextNode(part)));
   return e;
+}
+
+/* THE ORANGE WORDS BOIL: "The orange highlighted words should boil" (Carl, 10 Dec 2026), as the highlighted words on his
+   carousels do (ss-frontend src/admin/Content.tsx, src/lib/carousel.ts letterNudge): every letter of them sits a hair
+   off its place and turned a hair, three drawings of it shown 0,1,2,1 on the boil's beat. The carousel's 1.5 px on a
+   58 px line, here twice that share of the letters' own size (NUDGE, in em) so it shows at a letter's size and grows with it. Still for
+   someone who asks for less motion. Returns what stops it. */
+const NUDGE = 3 / 58; // twice the carousel's share: its letters are far bigger than a letter's on a phone, where 1.5 moved a third of a pixel
+function boilWords(card) {
+  const letters = [];
+  let n = 0;
+  for (const hi of card.querySelectorAll(".hi")) {
+    const words = hi.textContent.split(" ");
+    hi.textContent = "";
+    words.forEach((word, i) => {
+      if (i) hi.append(" ");
+      const w = el("span", "word"); // a word's letters stay together at a line's end
+      Array.from(word).forEach((ch, k) => {
+        const s = el("span", "ch", { textContent: ch });
+        letters.push({ s, seed: n * 613 + i * 97 + k * 13 + 1 });
+        w.append(s);
+      });
+      hi.append(w);
+    });
+    n++;
+  }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+  let shown = -1,
+    raf = 0;
+  const tick = (now) => {
+    raf = requestAnimationFrame(tick);
+    const f = BOIL_ORDER[Math.floor(now / BOIL_MS) % 4];
+    if (f === shown) return;
+    shown = f;
+    for (const { s, seed } of letters) {
+      const { dx, dy, turn } = letterNudge(f * 7919 + seed, NUDGE);
+      s.style.transform = `translate(${dx.toFixed(4)}em, ${dy.toFixed(4)}em) rotate(${(turn / NUDGE) * 1.5}rad)`;
+    }
+  };
+  raf = requestAnimationFrame(tick);
+  return () => cancelAnimationFrame(raf);
 }
 
 // waiting for the flyover to land, then up, then gone
@@ -76,6 +117,7 @@ export function showLetter({ still = false, then = () => {} } = {}) {
   const blur = el("div", "", { id: "letter-blur" });
   stage.append(blur, card);
   requestAnimationFrame(() => requestAnimationFrame(() => blur.classList.add("in")));
+  const stopWords = boilWords(card);
   drawBox(card); // a Homegrown card: its line drawn and still
   drawBox(go, { live: true }); // the one action boils
 
@@ -111,6 +153,7 @@ export function showLetter({ still = false, then = () => {} } = {}) {
 
   const gone = () => {
     watch.disconnect();
+    stopWords();
     card.remove();
     blur.remove();
     removeEventListener("keydown", keys, true);
