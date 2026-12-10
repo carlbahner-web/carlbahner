@@ -1,0 +1,126 @@
+/* THE WELCOME LETTER: "my website opens to my room with no actual welcome. I was thinking, maybe I should have a page
+   that pops up and welcomes them to take a look around." (Carl, 10 Dec 2026). A letter he wrote to whoever has just
+   landed, on Homegrown's seed packet card with its fold ("we could use the seed packet animation/card that we use in
+   homegrown... So it would kind of look like a letter that I wrote to them"; src/garden-bits.mjs foldOut), signed with
+   his hand-drawn name ("I love that... it should have that in the repo"; assets/letter-signature.webp, cut by
+   tools/cut_signature.py), then "PS click on everything. And then the button itself could be the yellow boiling button
+   and it says 'but click this first'". The button is the one thing asking for attention while the letter is up: the
+   room holds still under it (src/studio.mjs THE ROOM HOLDS STILL) and takes no click, key or swipe until the button
+   folds the letter away.
+
+   Asked on 10 Dec 2026, his answers: his name alone as the signature, yes; nobody arriving by a link straight to a
+   page gets it (they asked for that page), yes; it unfolds from the middle of the screen and folds back up on the
+   button, yes. Showing it once per visitor: not yes, so it shows on every visit and nothing is kept in the visitor's
+   browser. The letter before the flyover: not yes, so the flyover lands first and the letter unfolds on the still room. */
+import { drawBox } from "./nav.mjs";
+import { foldOut, CARD_FOLD } from "./garden-bits.mjs";
+import { upright } from "./stage.mjs";
+
+/* HIS WORDS (10 Dec 2026), word for word, capitals included. They were the eye painting's card's until the letter took
+   them (src/nav.mjs WORDS "my-people"), all but its "we should probably talk", which he changed here to "take a look
+   around". *Stars* mark the words set in the room's rust, as that card set them: his title's YOU and "Only the three
+   lines" of his list (Carl, 9 Nov 2026). */
+export const LETTER = {
+  title: "Are *YOU* my people?",
+  text: ["I love love LOVE working with artists and producers who geek out over:"],
+  list: ["Vocals that get *STUCK IN YOUR HEAD*", "Drums that make you *PHYSICALLY UNABLE TO SIT STILL*", "Those little nerdy *SONIC EASTER EGGS* that only your superfans notice"],
+  after: ["If you’re nodding along right now, take a look around… and I promise I won’t make you sound like everyone else."],
+  ps: "PS click on everything",
+  button: "but click this first",
+};
+
+const Q = new URLSearchParams(location.search);
+/* WHO GETS IT: everyone who lands on the room itself. Not a link straight to a page; not the editors; not `?open=none`
+   (the tests that click straight away) or `?letter=0`. The tests' browser (navigator.webdriver) gets it only when it
+   asks with `?letter=1`, so every test of the room goes on testing the room and tests/letter.mjs tests the letter. */
+export const wantsLetter = () => Q.get("letter") !== "0" && Q.get("open") !== "none" && location.hash.length <= 1 && !window.STUDIO_EDITOR && !window.WORDS_EDITOR && (!navigator.webdriver || Q.get("letter") === "1");
+
+const el = (tag, cls, attrs = {}) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, attrs);
+// his words with their *coloured* parts (as src/nav.mjs `said`)
+function said(text, tag = "p", cls = "") {
+  const e = el(tag, cls);
+  text.split(/\*([^*]+)\*/).forEach((part, i) => e.append(i % 2 ? el("span", "hi", { textContent: part }) : document.createTextNode(part)));
+  return e;
+}
+
+// waiting for the flyover to land, then up, then gone
+const S = { waiting: wantsLetter(), up: false, card: null };
+export const letterWaiting = () => S.waiting;
+export const letterUp = () => S.up;
+/** Does the letter keep this press, key or swipe from the room? Everything outside it while it waits or is up. */
+export const letterKeeps = (e) => (S.waiting || S.up) && !(S.card && e.target instanceof Node && S.card.contains(e.target));
+
+/** Unfold the letter over the room; `still`: less motion asked for, so it is simply there. `then` runs once its button
+    has folded it away. */
+export function showLetter({ still = false, then = () => {} } = {}) {
+  if (!S.waiting) return;
+  S.waiting = false;
+  S.up = true;
+  const stage = document.querySelector("#stage");
+  const card = (S.card = el("div", "letter", { id: "letter" }));
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-modal", "true");
+  card.setAttribute("aria-labelledby", "letter-title");
+  const title = said(LETTER.title, "h2");
+  title.id = "letter-title";
+  const ul = el("ul");
+  for (const x of LETTER.list) ul.append(said(x, "li"));
+  const sign = el("img", "sign", { src: "assets/letter-signature.webp", alt: "Carl Bahner", width: 940, height: 238 });
+  const go = el("button", "words-button act", { type: "button", textContent: LETTER.button });
+  const ps = el("div", "ps");
+  ps.append(said(LETTER.ps), go);
+  card.append(title, ...LETTER.text.map((t) => said(t)), ul, ...LETTER.after.map((t) => said(t)), sign, ps);
+  stage.append(card);
+  drawBox(card); // a Homegrown card: its line drawn and still
+  drawBox(go, { live: true }); // the one action boils
+
+  /* IT FITS WHATEVER IT IS ON: laid out in ems, so it is drawn bigger or smaller with the room as the cards are (--k,
+     src/stage.mjs) and never rewraps; wider than tall where the room is short (a phone on its side), and brought down
+     to fit if it would still run past the room's edge. */
+  const fit = () => {
+    const k = parseFloat(getComputedStyle(stage).getPropertyValue("--k")) || 1;
+    card.classList.toggle("wide", !upright() && stage.clientHeight / (16 * k) < 36);
+    card.style.setProperty("--fit", "1");
+    const room = stage.clientHeight - 24,
+      wide = stage.clientWidth - 24;
+    const f = Math.min(1, room / card.offsetHeight, wide / card.offsetWidth);
+    card.style.setProperty("--fit", String(f));
+  };
+  fit();
+  const watch = new ResizeObserver(fit);
+  watch.observe(stage);
+
+  let stopFold = () => {},
+    closing = false;
+  const middle = () => {
+    const r = card.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  };
+  if (!still) stopFold = foldOut(card, middle(), CARD_FOLD.heights);
+  go.focus({ preventScroll: true });
+
+  const gone = () => {
+    watch.disconnect();
+    card.remove();
+    removeEventListener("keydown", keys, true);
+    S.up = false;
+    S.card = null;
+    then();
+  };
+  const close = () => {
+    if (closing) return;
+    closing = true;
+    stopFold(); // the letter as it is, if the button is pressed while it is still unfolding
+    go.blur();
+    if (still) return gone();
+    card.style.opacity = "0";
+    foldOut(card, middle(), CARD_FOLD.heights, { back: true, done: gone });
+  };
+  go.addEventListener("click", close);
+  // the keyboard stays on the letter's one button; Escape puts the letter away as the button does
+  const keys = (e) => {
+    if (e.key === "Tab") e.preventDefault(), go.focus({ preventScroll: true });
+    else if (e.key === "Escape") e.preventDefault(), close();
+  };
+  addEventListener("keydown", keys, true);
+}

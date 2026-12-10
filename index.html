@@ -663,6 +663,81 @@
         cursor: pointer;
       }
       /* the quiet one: its line and no fill, beside the one mustard action (Spotify under the songs, 7 Nov 2026) */
+      /* THE WELCOME LETTER (src/letter.mjs): a Homegrown card in the middle of the room, his letter on it. Laid out in ems
+         so it is drawn with the room (--k, src/stage.mjs) and brought down to fit a short screen (--fit), never rewrapping.
+         The cards' three text sizes, their gaps and their rust; the card's line still, its one button boiling. */
+      .letter {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 5;
+        box-sizing: border-box;
+        width: 21.5em;
+        padding: 1.5em;
+        display: flex;
+        flex-direction: column;
+        gap: 1em;
+        --fill: #fcf7e8;
+        --line: rgba(44, 44, 42, 0.38);
+        color: var(--ink);
+        font-size: calc(16px * var(--k, 1) * var(--fit, 1));
+        font-family: "DM Sans", system-ui, sans-serif;
+        line-height: 1.2;
+      }
+      body:not(.upright) .letter {
+        width: 26em;
+      }
+      body:not(.upright) .letter.wide {
+        width: 40em;
+        gap: 0.75em;
+      }
+      .letter > :not(svg) {
+        --line: var(--ink);
+      }
+      .letter h2 {
+        margin: 0;
+        font: 400 1.7em/0.8 "DW Fairfield", system-ui, sans-serif;
+      }
+      .letter p,
+      .letter li {
+        margin: 0;
+        font-size: 1.17em;
+      }
+      .letter ul {
+        margin: 0;
+        padding-left: 1.4em;
+        display: grid;
+        gap: 0.5em;
+      }
+      .letter .hi {
+        color: var(--rust);
+        font-weight: 700;
+      }
+      /* his name, signed under his words */
+      .letter .sign {
+        display: block;
+        width: 11em;
+        height: auto;
+      }
+      .letter .ps {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75em;
+      }
+      .letter.wide .ps {
+        flex-direction: row;
+        align-items: center;
+        gap: 1em;
+      }
+      .letter .words-button {
+        min-height: 1.6em;
+        min-width: 0;
+        padding: 0.32em 0.86em;
+        font-size: 1.17em;
+        align-self: auto;
+      }
       /* NOW PLAYING (src/nav.mjs): a song left playing, in the room's bottom corner, its name and a pause and a stop, drawn
          as the cards are */
       .now-playing {
