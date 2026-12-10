@@ -883,9 +883,12 @@ export function startNav(v) {
     // ALL THE WORDS: up while nothing is open or flying (a tap's hold keeps them), on a touch screen always, with a
     // mouse until the first hover or INTRO_MS
     // the word editor keeps them all up, so each is placed among the rest (src/wordtune.mjs)
-    const up = !open && (!flight || flight.soft || holding);
+    // and none until the welcome letter has been put away: "the words should not appear yet in the room" (Carl, 10 Dec
+    // 2026); nor does anything breathe under it, its button being the one thing that moves (src/letter.mjs)
+    const lettered = !!v.lettered?.();
+    const up = !open && (!flight || flight.soft || holding) && !lettered;
     showAll(!up ? 0 : TOUCH || window.WORDS_EDITOR || (!introDone && now < introUntil) ? 1 : QUIET, up && hovered ? keyOfThing(hovered) : null);
-    const pulsing = TOUCH && !open && !flight && !reduced;
+    const pulsing = TOUCH && !open && !flight && !reduced && !lettered;
     const breath = pulsing ? PULSE_PEAK * (0.5 - 0.5 * Math.cos((2 * Math.PI * Math.max(0, now - pulseFrom)) / PULSE_MS)) : 0;
     for (const t of things) {
       const glow = breath;

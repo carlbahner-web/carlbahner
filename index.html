@@ -686,7 +686,26 @@
         line-height: 1.2;
       }
       body:not(.upright) .letter {
-        width: 26em;
+        width: 30em;
+      }
+      /* the room blurred behind the letter (src/letter.mjs), under the room's drawn edge */
+      #letter-blur {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        border-radius: 12px;
+        -webkit-backdrop-filter: blur(0.5vmax);
+        backdrop-filter: blur(0.5vmax);
+        opacity: 0;
+        transition: opacity 0.4s ease;
+      }
+      #letter-blur.in {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #letter-blur {
+          transition: none;
+        }
       }
       body:not(.upright) .letter.wide {
         width: 40em;

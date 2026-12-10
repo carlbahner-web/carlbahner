@@ -70,7 +70,12 @@ export function showLetter({ still = false, then = () => {} } = {}) {
   const ps = el("div", "ps");
   ps.append(said(LETTER.ps), go);
   card.append(title, ...LETTER.text.map((t) => said(t)), ul, ...LETTER.after.map((t) => said(t)), sign, ps);
-  stage.append(card);
+  /* THE ROOM BLURS BEHIND IT: "the background should blur while it's open" (Carl, 10 Dec 2026). A sheet over the room,
+     under the letter, that blurs what is behind it (index.html #letter-blur), in as the letter unfolds and out as it
+     folds away. */
+  const blur = el("div", "", { id: "letter-blur" });
+  stage.append(blur, card);
+  requestAnimationFrame(() => requestAnimationFrame(() => blur.classList.add("in")));
   drawBox(card); // a Homegrown card: its line drawn and still
   drawBox(go, { live: true }); // the one action boils
 
@@ -83,7 +88,12 @@ export function showLetter({ still = false, then = () => {} } = {}) {
     card.style.setProperty("--fit", "1");
     const room = stage.clientHeight - 24,
       wide = stage.clientWidth - 24;
-    const f = Math.min(1, room / card.offsetHeight, wide / card.offsetWidth);
+    /* MUCH LARGER ON A LAPTOP: "On desktop it should be much larger taking up way more of the screen" (Carl, 10 Dec
+       2026; it was the cards' own size there, under two thirds of the room's height). So with a mouse it is drawn up
+       to BIG of the room's height, its words growing with it; a phone keeps the cards' size, which already fills it. */
+    const BIG = 0.9;
+    const grow = matchMedia("(pointer: coarse)").matches || upright() ? 1 : (stage.clientHeight * BIG) / card.offsetHeight;
+    const f = Math.min(Math.max(1, grow), room / card.offsetHeight, wide / card.offsetWidth);
     card.style.setProperty("--fit", String(f));
   };
   fit();
@@ -102,6 +112,7 @@ export function showLetter({ still = false, then = () => {} } = {}) {
   const gone = () => {
     watch.disconnect();
     card.remove();
+    blur.remove();
     removeEventListener("keydown", keys, true);
     S.up = false;
     S.card = null;
@@ -113,6 +124,7 @@ export function showLetter({ still = false, then = () => {} } = {}) {
     stopFold(); // the letter as it is, if the button is pressed while it is still unfolding
     go.blur();
     if (still) return gone();
+    blur.classList.remove("in");
     card.style.opacity = "0";
     foldOut(card, middle(), CARD_FOLD.heights, { back: true, done: gone });
   };

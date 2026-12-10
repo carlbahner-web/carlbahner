@@ -1432,6 +1432,7 @@ function zoom(dir) {
 /* THE WAY ROUND THE SITE (src/nav.mjs): the things that open a window, the flight to each, the windows.
    While one is open or the camera is flying, the drag, the wheel and the keys leave the camera alone. */
 const nav = startNav({
+  lettered: () => letterWaiting() || letterUp(), // the welcome letter still to come, or up (src/letter.mjs)
   cam,
   START,
   props,
