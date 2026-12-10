@@ -718,10 +718,20 @@
         margin: 0;
         font: 400 1.7em/0.8 "DW Fairfield", system-ui, sans-serif;
       }
+      /* SET AS HIS CAROUSELS ARE: "Can we use the dm sans and dw Fairfield like I do in the carousel editor?" (Carl, 10 Dec
+         2026). There (ss-frontend src/lib/carousel.ts FACES) what you read is DM Sans Bold at a line height of 1.28, and
+         the big words are DW Fairfield in capitals, highlighted in the cream ground's rust. So the letter's sentences are
+         DM Sans Bold, and his capital phrases are DW Fairfield; DM Sans at its plain weight, the capitals bold, until then. */
       .letter p,
       .letter li {
         margin: 0;
         font-size: 1.17em;
+        font-weight: 700;
+        line-height: 1.28;
+      }
+      .letter li .hi {
+        font: 400 1.18em/1 "DW Fairfield", system-ui, sans-serif;
+        letter-spacing: 0.01em;
       }
       .letter ul {
         margin: 0;
