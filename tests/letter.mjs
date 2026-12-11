@@ -64,6 +64,25 @@ for (const [name, shape] of Object.entries(SHAPES)) {
   await page.screenshot({ path: join(out, `letter-${name}-after.png`) });
   await ctx.close();
 }
+// once a day: read today, a visit later the same day goes straight to the room; the next day it is back
+{
+  const ctx = await browser.newContext(SHAPES.laptop);
+  const page = await ctx.newPage();
+  const see = async (query) => {
+    await page.goto("about:blank");
+    await page.goto(url + query);
+    await page.waitForSelector("body.loaded", { timeout: 300000 });
+    return page.waitForSelector("#letter", { timeout: 60000 }).then(() => true, () => false);
+  };
+  check(await see("?letter=1&openms=400"), "once a day: no letter on the first visit");
+  await page.click("#letter button");
+  await page.waitForSelector("#letter", { state: "detached", timeout: 60000 });
+  const kept = await page.evaluate(() => localStorage.getItem("letter-read"));
+  check(kept === (await page.evaluate(() => new Date().toDateString())), `once a day: the day was not kept (${kept})`);
+  await page.evaluate(() => localStorage.setItem("letter-read", "Mon Jan 01 2024"));
+  check(await see("?letter=1&openms=400"), "once a day: no letter the next day");
+  await ctx.close();
+}
 // a link straight to a page: no letter
 {
   const ctx = await browser.newContext(SHAPES.laptop);

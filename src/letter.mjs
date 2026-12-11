@@ -10,10 +10,12 @@
 
    Asked on 10 Dec 2026, his answers: his name alone as the signature, yes; nobody arriving by a link straight to a
    page gets it (they asked for that page), yes; it unfolds from the middle of the screen and folds back up on the
-   button, yes. Showing it once per visitor: not yes, so it shows on every visit and nothing is kept in the visitor's
-   browser. The letter before the flyover: not yes, so the flyover lands first and the letter unfolds on the still room. */
+   button, yes. Showing it once per visitor: no, "we should show it on every visit, just in case it gets dismissed or
+   forgotten. Or maybe like, if we can do it where it only does it once per day, that would be ideal... So if they visit
+   again on another day, then it does show up" (ONCE A DAY, below). The letter before the flyover: not yes, so the
+   flyover lands first and the letter unfolds on the still room. */
 import { drawBox } from "./nav.mjs";
-import { foldOut, CARD_FOLD, letterNudge, BOIL_ORDER, BOIL_MS } from "./garden-bits.mjs";
+import { foldOut, foldPose, CARD_FOLD, letterNudge, BOIL_ORDER, BOIL_MS } from "./garden-bits.mjs";
 import { upright } from "./stage.mjs";
 
 /* HIS WORDS (10 Dec 2026), word for word, capitals included. They were the eye painting's card's until the letter took
@@ -33,7 +35,19 @@ const Q = new URLSearchParams(location.search);
 /* WHO GETS IT: everyone who lands on the room itself. Not a link straight to a page; not the editors; not `?open=none`
    (the tests that click straight away) or `?letter=0`. The tests' browser (navigator.webdriver) gets it only when it
    asks with `?letter=1`, so every test of the room goes on testing the room and tests/letter.mjs tests the letter. */
-export const wantsLetter = () => Q.get("letter") !== "0" && Q.get("open") !== "none" && location.hash.length <= 1 && !window.STUDIO_EDITOR && !window.WORDS_EDITOR && (!navigator.webdriver || Q.get("letter") === "1");
+/* ONCE A DAY: pressing its button writes the day (the visitor's own date, nothing else) in their browser, and a visit
+   later that same day goes straight to the room; the next day it is back. Kept nowhere but their browser; a browser
+   that keeps nothing (a private window) shows it every time. `?letter=1` shows it whatever the day. */
+const DAY_KEY = "letter-read";
+const today = () => new Date().toDateString();
+const readToday = () => {
+  try {
+    return Q.get("letter") !== "1" && localStorage.getItem(DAY_KEY) === today();
+  } catch {
+    return false;
+  }
+};
+export const wantsLetter = () => !readToday() && Q.get("letter") !== "0" && Q.get("open") !== "none" && location.hash.length <= 1 && !window.STUDIO_EDITOR && !window.WORDS_EDITOR && (!navigator.webdriver || Q.get("letter") === "1");
 
 const el = (tag, cls, attrs = {}) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, attrs);
 // his words with their *coloured* parts (as src/nav.mjs `said`)
@@ -116,6 +130,11 @@ export function showLetter({ still = false, then = () => {} } = {}) {
      folds away. */
   const blur = el("div", "", { id: "letter-blur" });
   stage.append(blur, card);
+  /* and it comes over the time the letter takes to unfold, not at once: "fade into the blurriness... becoming blurry
+     over the course of the time that the letter takes to unfold" (Carl, 10 Dec 2026); it clears as fast as the letter
+     folds away */
+  const UNFOLD_MS = foldPose(CARD_FOLD, CARD_FOLD.heights.length, 0).end;
+  blur.style.transitionDuration = UNFOLD_MS + "ms";
   requestAnimationFrame(() => requestAnimationFrame(() => blur.classList.add("in")));
   const stopWords = boilWords(card);
   drawBox(card); // a Homegrown card: its line drawn and still
@@ -164,9 +183,15 @@ export function showLetter({ still = false, then = () => {} } = {}) {
   const close = () => {
     if (closing) return;
     closing = true;
+    try {
+      localStorage.setItem(DAY_KEY, today()); // ONCE A DAY
+    } catch {
+      /* a browser that keeps nothing: the letter again next time */
+    }
     stopFold(); // the letter as it is, if the button is pressed while it is still unfolding
     go.blur();
     if (still) return gone();
+    blur.style.transitionDuration = UNFOLD_MS / CARD_FOLD.closeSpeed + "ms";
     blur.classList.remove("in");
     card.style.opacity = "0";
     foldOut(card, middle(), CARD_FOLD.heights, { back: true, done: gone });
