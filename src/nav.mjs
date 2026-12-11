@@ -194,9 +194,10 @@ export const WORDS = {
            subjective. My job is getting it as close to the vision in your head as I can, and getting the emotional impact
            as close as I can." / these two, the second on a leaf of its own while the three were taller than a phone's
            card. */
+        // without its "So" at the front: "Yes drop the "so" at the start of my approach" (Carl, 11 Dec 2026)
         title: "My *approach*",
         text: [
-          "So I ask a zillion questions. I’ll probably annoy you with how many. I’m obsessed with understanding what you’re trying to do, not just sonically, but also emotionally. Unless I really understand what you’re going for, I’m just guessing.",
+          "I ask a zillion questions. I’ll probably annoy you with how many. I’m obsessed with understanding what you’re trying to do, not just sonically, but also emotionally. Unless I really understand what you’re going for, I’m just guessing.",
           "Then I take that and turn it to 11. I bring out as much character as I can from each part. I exaggerate the emotional and dynamic contrasts. I shine a light on the quirks that make it yours.",
         ],
       },
@@ -211,7 +212,8 @@ export const WORDS = {
         title: "Am I for *you*?",
         text: [
           "You have an interesting vision and you’re open to being surprised. You want me to push you and throw curveballs. You don’t want a button monkey, and you don’t want me to be a creative crutch either.",
-          "If you’re nodding along right now, we should probably talk.",
+          // "the "we should probably talk" text should also be the orange highlight Fairfield text" (Carl, 11 Dec 2026)
+          "If you’re nodding along right now, *we should probably talk.*",
         ],
       },
     ],
