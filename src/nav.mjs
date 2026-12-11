@@ -186,15 +186,14 @@ export const WORDS = {
         ],
       },
       {
-        title: "It’s not my song",
+        /* "Instead of it's not my song, can it say my approach, and then I want to get rid of the first paragraph" (Carl,
+           11 Dec 2026). Until then: It's not my song / "I don't say I'll make your song better, because that's completely
+           subjective. My job is getting it as close to the vision in your head as I can, and getting the emotional impact
+           as close as I can." / these two, the second on a leaf of its own while the three were taller than a phone's
+           card. */
+        title: "My approach",
         text: [
-          "I don’t say I’ll make your song better, because that’s completely subjective. My job is getting it as close to the vision in your head as I can, and getting the emotional impact as close as I can.",
           "So I ask a zillion questions. I’ll probably annoy you with how many. I’m obsessed with understanding what you’re trying to do, not just sonically, but also emotionally. Unless I really understand what you’re going for, I’m just guessing.",
-        ],
-      },
-      // the same part, over the leaf: three paragraphs are taller than a phone's card, and a leaf never scrolls
-      {
-        text: [
           "Then I take that and turn it to 11. I bring out as much character as I can from each part. I exaggerate the emotional and dynamic contrasts. I shine a light on the quirks that make it yours.",
         ],
       },
@@ -1594,7 +1593,10 @@ const PLAY = "M8 5.5 L19 12 L8 18.5 Z",
   PAUSE = "M7 5 H10.5 V19 H7 Z M13.5 5 H17 V19 H13.5 Z",
   BACK = "M7 6 H9 V18 H7 Z M18 6 V18 L10 12 Z",
   NEXT = "M15 6 H17 V18 H15 Z M6 6 V18 L14 12 Z",
-  LEAF_BACK = "M16 5.5 L5 12 L16 18.5 Z"; // PLAY, turned round
+  /* the arrows that turn a card's leaves: the everyday arrow, a shaft and an open head, "we should use canonical arrow
+     buttons" (Carl, 11 Dec 2026), in place of PLAY and PLAY turned round. Drawn as lines (index.html .leaf-arrow). */
+  ARROW_BACK = "M19 12 H5 M11 6 L5 12 L11 18",
+  ARROW_NEXT = "M5 12 H19 M13 6 L19 12 L13 18";
 
 /* ---------- the record between the window and the deck ---------- */
 let DECKCAM = null,
@@ -2198,8 +2200,9 @@ const SHELLS = {
     for (const x of W.after || []) box.append(said(x));
     /* A CARD IN LEAVES: its parts one at a time, a back and a next arrow under them, in place of one long scroll:
        "Instead of a scroll, can it have like, next/back arrows?" (Carl, 11 Dec 2026, of the eye painting's card). Every
-       leaf lies in the same place, so the card is as tall as its tallest and never jumps; the card's one action waits on
-       the last. The arrows are NOW PLAYING's round buttons, with no word on them. */
+       leaf lies in the same place, so the card is as tall as its tallest and never jumps; the card's one action has
+       its own row under them (it waited on the last leaf at first). The arrows sit in NOW PLAYING's round buttons, with
+       no word on them. */
     const N = W.then && WORDS[W.then];
     const parts = [];
     // another page's words after this one's (the eye painting's carries the co-producer's)
@@ -2212,8 +2215,8 @@ const SHELLS = {
         row = el("div", "leaf-row"),
         back = el("button", "np-button leaf-button", { type: "button" }),
         next = el("button", "np-button leaf-button", { type: "button" });
-      back.append(icon(LEAF_BACK, "np-icon"));
-      next.append(icon(PLAY, "np-icon"));
+      back.append(icon(ARROW_BACK, "leaf-arrow"));
+      next.append(icon(ARROW_NEXT, "leaf-arrow"));
       back.setAttribute("aria-label", "Back");
       next.setAttribute("aria-label", "Next");
       const leaves = parts.map((p) => {
@@ -2221,7 +2224,6 @@ const SHELLS = {
         d.append(...p);
         return d;
       });
-      if (W.button) leaves[leaves.length - 1].append(actionButton(W.button, go));
       let at = 0;
       const show = (to) => {
         at = Math.max(0, Math.min(leaves.length - 1, to));
@@ -2238,6 +2240,9 @@ const SHELLS = {
       book.append(...leaves);
       row.append(back, next);
       box.append(book, row);
+      /* the card's one action under the arrows on every leaf: "Make the holy moly button always present and at the
+         bottom, with the arrow buttons above it" (Carl, 11 Dec 2026). Until then it waited on the last leaf. */
+      if (W.button) box.append(actionButton(W.button, go));
       show(0);
       return box;
     }

@@ -384,9 +384,21 @@
       .leaf-row {
         display: flex;
         justify-content: space-between;
+        margin-block: -6px; /* the round buttons' own air is room enough: the button under them fits a phone's card */
       }
       .leaf-button.gone {
         visibility: hidden;
+      }
+      .leaf-arrow {
+        position: relative;
+        z-index: 1;
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: #2c2c2a;
+        stroke-width: 2.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       /* SHEET: down the right side of the window, the thing framed in the room left of it */
       #win.sheet {
