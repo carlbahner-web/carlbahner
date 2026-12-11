@@ -2199,7 +2199,7 @@ const SHELLS = {
     }
     for (const x of W.after || []) box.append(said(x));
     /* A CARD IN LEAVES: its parts one at a time, a back and a next arrow under them, in place of one long scroll:
-       "Instead of a scroll, can it have like, next/back arrows?" (Carl, 11 Dec 2026, of the eye painting's card). Every
+       "Instead of a scroll, can it have like, next/back arrows?" (Carl, 11 Dec 2026, of the eye painting's card). On a phone every
        leaf lies in the same place, so the card is as tall as its tallest and never jumps; the card's one action has
        its own row under them (it waited on the last leaf at first). The arrows sit in NOW PLAYING's round buttons, with
        no word on them. */
@@ -2219,7 +2219,15 @@ const SHELLS = {
       next.append(icon(ARROW_NEXT, "leaf-arrow"));
       back.setAttribute("aria-label", "Back");
       next.setAttribute("aria-label", "Next");
-      const leaves = parts.map((p) => {
+      /* on a laptop two parts a leaf, three leaves, and the contact form on the last in place of HOLY MOLY: "Should the
+         laptop version have more text per page?", shown two a leaf, then "What if the last page had a copy of the contact
+         form in lieu of the holy moly button? Just in the laptop version only", then, of each leaf as tall as its own
+         words (A) or all as tall as the form (B), "I like A" (Carl, 11 Dec 2026). A phone keeps a part a leaf. */
+      const wide = !upright();
+      const pages = !wide ? parts : parts.reduce((a, p, i) => (i % 2 ? a[a.length - 1].push(...p.map((e, j) => (j === 0 && e.tagName === "H2" && e.classList.add("next"), e))) : a.push([...p]), a), []);
+      if (wide && W.button) pages[pages.length - 1].push(contactForm());
+      book.classList.toggle("own-heights", wide);
+      const leaves = pages.map((p) => {
         const d = el("div", "leaf");
         d.append(...p);
         return d;
@@ -2232,6 +2240,7 @@ const SHELLS = {
         next.classList.toggle("gone", at === leaves.length - 1);
         back.disabled = at === 0;
         next.disabled = at === leaves.length - 1;
+        if (holy) holy.hidden = wide && at === leaves.length - 1;
         const sc = box.closest(".body");
         if (sc) sc.scrollTop = 0;
       };
@@ -2242,7 +2251,8 @@ const SHELLS = {
       box.append(book, row);
       /* the card's one action under the arrows on every leaf: "Make the holy moly button always present and at the
          bottom, with the arrow buttons above it" (Carl, 11 Dec 2026). Until then it waited on the last leaf. */
-      if (W.button) box.append(actionButton(W.button, go));
+      const holy = W.button && actionButton(W.button, go);
+      if (holy) box.append(holy);
       show(0);
       return box;
     }
