@@ -166,16 +166,47 @@ export const WORDS = {
     ],
   },
   "my-people": {
-    // the co-producer's words on the same page (THINGS, the gong), after its own: "ARE YOU MY PEOPLE? first, then the
-    // coproducer part can be second" (Carl, 3 Nov 2026); they were first for a day. The button ends the page.
+    /* THE EYE PAINTING'S CARD, built up (11 Dec 2026). "Are YOU my people?" left for the welcome letter (src/letter.mjs),
+       all but its "we should probably talk", which ends this card. The co-producer's words lead, as they were, and under
+       them his way of working: "For the U plus Me card, I want to develop that quite a bit... help me to figure out how
+       to talk about my process" (Carl, 10 Dec 2026), then, of short drafts, "it needs developed and more context not short
+       replacements". Stitched from his classes' transcripts, numbered for him; 3 and 4 are his own rewrite, the "creative
+       crutch" his, a paragraph about retiring taken out by him; "I think it's good to go" (11 Dec 2026). Until then the
+       card was: Are *YOU* my people? / "I love love LOVE working with artists and producers who geek out over:" / his
+       three lines / "If you're nodding along right now, we should probably talk... and I promise I won't make you sound
+       like everyone else." / the co-producer's words. */
     then: "co-producer",
-    title: "Are *YOU* my people?",
-    text: ["I love love LOVE working with artists and producers who geek out over:"],
-    list: ["Vocals that get *STUCK IN YOUR HEAD*", "Drums that make you *PHYSICALLY UNABLE TO SIT STILL*", "Those little nerdy *SONIC EASTER EGGS* that only your superfans notice"],
-    /* the orange on the three lines of his list alone: "Only the three lines" (Carl, 9 Nov 2026, the officers' fixes quiz,
-       of the clutter officer's "When that many are lit up, none of them stands out"). Here and in the co-producer's words it
-       was where his site has it: *talk... everyone else.*, *way more fun*, *transitions*, *ear candy*, *unnecessary layers* */
-    after: ["If you’re nodding along right now, we should probably talk\u2026 and I promise I won’t make you sound like everyone else."],
+    sections: [
+      {
+        title: "Why not just “producer”?",
+        text: [
+          "Honestly, because I don’t enjoy doing full productions on my own. Give me an empty session and I’ll stare at it and hate myself… but give me the early inklings of your idea and I’m a very confident adventurer.",
+          "And maybe more importantly, the artists I love working with don’t want to be hands-off. You have ideas. You like recording at home. You want your own sonic fingerprint on it.",
+        ],
+      },
+      {
+        title: "It’s not my song",
+        text: [
+          "I don’t say I’ll make your song better, because that’s completely subjective. My job is getting it as close to the vision in your head as I can, and getting the emotional impact as close as I can.",
+          "So I ask a zillion questions. I’ll probably annoy you with how many. I’m obsessed with understanding what you’re trying to do, not just sonically, but also emotionally. Unless I really understand what you’re going for, I’m just guessing.",
+          "Then I take that and turn it to 11. I bring out as much character as I can from each part. I exaggerate the emotional and dynamic contrasts. I shine a light on the quirks that make it yours.",
+        ],
+      },
+      {
+        title: "I’ll be wrong sometimes",
+        text: [
+          "I trust my instincts, but I challenge them. I’ve worked on songs where everything I instinctively wanted to fix was the vibe. Every time I fixed it, the song lost something. The artist was right.",
+          "That’s why the first mix I send is aiming for 80%, not a bullseye. I just want to know we’re on the same page before I go further. And it’s why I don’t have a limit on revisions.",
+        ],
+      },
+      {
+        title: "Who this works for",
+        text: [
+          "You have an interesting vision and you’re open to being surprised. You want me to push you and throw curveballs. You don’t want a button monkey, and you don’t want me to be a creative crutch either.",
+          "If you’re nodding along right now, we should probably talk.",
+        ],
+      },
+    ],
     // his site's button, which goes to the form: the dog here
     button: { words: "HOLY MOLY I WANT TO TALK TO YOU ABOUT MY MUSIC", to: "contact" },
   },
@@ -2160,8 +2191,13 @@ const SHELLS = {
     // another page's words after this one's (the eye painting's carries the co-producer's)
     const N = W.then && WORDS[W.then];
     if (N) {
-      if (N.title) box.append(said(N.title, "h2", "next"));
+      // first on the card when this page has no title of its own (the eye painting's, since the welcome letter)
+      if (N.title) box.append(said(N.title, "h2", W.title ? "next" : ""));
       for (const x of N.text || []) box.append(said(x));
+    }
+    // and more of his words under their own titles, before the card's one action
+    for (const S of W.sections || []) {
+      box.append(said(S.title, "h2", "next"), ...(S.text || []).map((t) => said(t)));
     }
     // each quote with its photo off his site (sent 2 Nov 2026, Archive 17), round as his site has them
     for (const q of W.quotes || []) {
