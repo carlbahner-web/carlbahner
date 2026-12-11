@@ -107,6 +107,11 @@ export const letterKeeps = (e) => (S.waiting || S.up) && !(S.card && e.target in
 
 /** Unfold the letter over the room; `still`: less motion asked for, so it is simply there. `then` runs once its button
     has folded it away. */
+/* SOFTER THAN THE SEED PACKET: "looks harsh on load, like the animation itself seems very abrupt and stark while it
+   unfolds" (Carl, 11 Dec 2026). Homegrown's numbers are for a small popup; the letter is far bigger, so its folded backs
+   read as grey slabs and its last flap swung out huge. Paler backs, slower folds, a gentler landing, and depth scaled
+   to the letter's size (in showLetter). */
+const LETTER_FOLD = { ...CARD_FOLD, back: 0.03, light: 0.12, foldMs: 560, bounce: 3, growMs: 520, growOver: 0.6 };
 export function showLetter({ still = false, then = () => {} } = {}) {
   if (!S.waiting) return;
   S.waiting = false;
@@ -133,7 +138,7 @@ export function showLetter({ still = false, then = () => {} } = {}) {
   /* and it comes over the time the letter takes to unfold, not at once: "fade into the blurriness... becoming blurry
      over the course of the time that the letter takes to unfold" (Carl, 10 Dec 2026); it clears as fast as the letter
      folds away */
-  const UNFOLD_MS = foldPose(CARD_FOLD, CARD_FOLD.heights.length, 0).end;
+  const UNFOLD_MS = foldPose(LETTER_FOLD, CARD_FOLD.heights.length, 0).end;
   blur.style.transitionDuration = UNFOLD_MS + "ms";
   requestAnimationFrame(() => requestAnimationFrame(() => blur.classList.add("in")));
   const stopWords = boilWords(card);
@@ -151,10 +156,15 @@ export function showLetter({ still = false, then = () => {} } = {}) {
       wide = stage.clientWidth - 24;
     /* MUCH LARGER ON A LAPTOP: "On desktop it should be much larger taking up way more of the screen" (Carl, 10 Dec
        2026; it was the cards' own size there, under two thirds of the room's height). So with a mouse it is drawn up
-       to BIG of the room's height, its words growing with it; a phone keeps the cards' size, which already fills it. */
-    const BIG = 0.9;
-    const grow = matchMedia("(pointer: coarse)").matches || upright() ? 1 : (stage.clientHeight * BIG) / card.offsetHeight;
-    const f = Math.min(Math.max(1, grow), room / card.offsetHeight, wide / card.offsetWidth);
+       to BIG of the room's height, its words growing with it: 0.9 at first, then 0.8, "better yeah" (Carl, 11 Dec 2026,
+       of "a bit big"). */
+    const BIG = 0.8;
+    /* and a little smaller on a phone, where at the cards' size it filled the screen: "The card seems a bit big", "I
+       originally meant phone" (Carl, 11 Dec 2026) */
+    const PHONE = 0.85;
+    const phone = matchMedia("(pointer: coarse)").matches || upright();
+    const grow = phone ? PHONE : (stage.clientHeight * BIG) / card.offsetHeight;
+    const f = Math.min(phone ? grow : Math.max(1, grow), room / card.offsetHeight, wide / card.offsetWidth);
     card.style.setProperty("--fit", String(f));
   };
   fit();
@@ -167,7 +177,7 @@ export function showLetter({ still = false, then = () => {} } = {}) {
     const r = card.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   };
-  if (!still) stopFold = foldOut(card, middle(), CARD_FOLD.heights);
+  if (!still) stopFold = foldOut(card, middle(), CARD_FOLD.heights, { tune: { ...LETTER_FOLD, persp: Math.max(CARD_FOLD.persp, 2.4 * card.offsetHeight) } });
   go.focus({ preventScroll: true });
 
   const gone = () => {
@@ -194,7 +204,7 @@ export function showLetter({ still = false, then = () => {} } = {}) {
     blur.style.transitionDuration = UNFOLD_MS / CARD_FOLD.closeSpeed + "ms";
     blur.classList.remove("in");
     card.style.opacity = "0";
-    foldOut(card, middle(), CARD_FOLD.heights, { back: true, done: gone });
+    foldOut(card, middle(), CARD_FOLD.heights, { back: true, done: gone, tune: { ...LETTER_FOLD, persp: Math.max(CARD_FOLD.persp, 2.4 * card.offsetHeight) } });
   };
   go.addEventListener("click", close);
   // the keyboard stays on the letter's one button; Escape puts the letter away as the button does

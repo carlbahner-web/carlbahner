@@ -371,7 +371,7 @@ export function foldPose(F, n, time) {
     HERE: `back` folds it away again instead (CARD_FOLD.closeSpeed, "the opening, played backwards", which Homegrown's
     popups have as a number and its garden canvas plays), the panel left hidden for whoever asked to take away; `done`
     is called when either ends; `fill` is the card's own cream for the flaps' fronts. */
-export function foldOut(panel, from, heights, { back = false, done = () => {}, fill = "#fcf7e8" } = {}) {
+export function foldOut(panel, from, heights, { back = false, done = () => {}, fill = "#fcf7e8", tune = {} } = {}) {
   /* hidden at once, folded two frames later: the popup's hand-drawn lines (Wobble) are drawn once its size is measured,
      a frame after it mounts, and the copies have to carry them */
   if (!back) panel.style.opacity = "0";
@@ -379,7 +379,7 @@ export function foldOut(panel, from, heights, { back = false, done = () => {}, f
     stopFold = () => {};
   const wait = requestAnimationFrame(() =>
     requestAnimationFrame(() => {
-      if (!stopped) stopFold = buildFold(panel, from, heights, back, done, fill);
+      if (!stopped) stopFold = buildFold(panel, from, heights, back, done, fill, tune);
     }),
   );
   return () => {
@@ -389,8 +389,8 @@ export function foldOut(panel, from, heights, { back = false, done = () => {}, f
     if (!back) panel.style.opacity = "";
   };
 }
-function buildFold(panel, from, heights, backwards, done, fill) {
-  const F = CARD_FOLD;
+function buildFold(panel, from, heights, backwards, done, fill, tune = {}) {
+  const F = { ...CARD_FOLD, ...tune }; // HERE: a caller's own numbers over Homegrown's (the welcome letter's, LETTER_FOLD)
   const r = panel.getBoundingClientRect();
   const W = r.width,
     H = r.height,
