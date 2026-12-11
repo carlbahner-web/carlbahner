@@ -39,6 +39,7 @@ import { startNav, SAYS } from "./nav.mjs";
 import { startViews, stepViews, editViews, cameraFor } from "./viewtune.mjs";
 import { editWords } from "./wordtune.mjs";
 import { startSound } from "./sound.mjs";
+import { showLetter, letterWaiting, letterUp, letterKeeps } from "./letter.mjs";
 
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FOV = 26;
@@ -95,7 +96,8 @@ for (const type of ["pointerdown", "pointerup", "pointermove", "click", "dblclic
     type,
     (e) => {
       // and once the flyover is nearly home, not only when it is still (NEARLY HOME IS HOME)
-      if (document.body.classList.contains("loaded") && OPENING.k <= 1 - NEARLY_HOME) return;
+      // nor under the welcome letter, but for the letter itself (src/letter.mjs): nothing in the room until its button
+      if (document.body.classList.contains("loaded") && OPENING.k <= 1 - NEARLY_HOME && !letterKeeps(e)) return;
       e.stopImmediatePropagation();
       if (e.cancelable && type !== "pointermove" && type !== "keyup") e.preventDefault();
     },
@@ -1156,8 +1158,11 @@ function lampWaits() {
    a click. So from NEARLY_HOME of the way through (when the lamp starts coming in) the room takes clicks and taps. A
    click then flies from wherever the camera is, the flyover's last bit easing out under it. */
 const NEARLY_HOME = 0.84;
+/* THE WELCOME LETTER COMES ONCE THE ROOM IS STILL (src/letter.mjs): when the flyover has landed, or at once where there
+   is none (less motion asked for), and the wall words' first showing counts from when its button has put it away. */
+const landed = () => (letterWaiting() ? showLetter({ still: REDUCED, then: () => (nav.introFrom(), (dirty = true)) }) : nav.introFrom());
 function startOpening() {
-  if (!OPENING.k) return nav.introFrom();
+  if (!OPENING.k) return landed();
   if (OPEN_KIND === "above") lampWaits(), (LAMP_FADE.value = 0);
   OPENING.t0 = performance.now();
   dirty = true;
@@ -1166,7 +1171,7 @@ function stepOpening(now) {
   if (!OPENING.k || !OPENING.t0) return !!OPENING.k;
   OPENING.k = Math.max(0, 1 - (now - OPENING.t0) / OPEN_MS);
   if (OPEN_KIND === "above") LAMP_FADE.value = Math.min(1, Math.max(0, (1 - OPENING.k - LAMP_IN[0]) / (LAMP_IN[1] - LAMP_IN[0])));
-  if (!OPENING.k) nav.introFrom();
+  if (!OPENING.k) landed();
   return true;
 }
 /* THE DRUM TURNS BACK: on a phone the drum starts the flyover turned about its right foot (props.mjs PHONE PROPS) and, 4 s
@@ -1427,6 +1432,7 @@ function zoom(dir) {
 /* THE WAY ROUND THE SITE (src/nav.mjs): the things that open a window, the flight to each, the windows.
    While one is open or the camera is flying, the drag, the wheel and the keys leave the camera alone. */
 const nav = startNav({
+  lettered: () => letterWaiting() || letterUp(), // the welcome letter still to come, or up (src/letter.mjs)
   cam,
   START,
   props,
@@ -1798,14 +1804,18 @@ function tick(now) {
   seen[0] = cam.yaw;
   seen[1] = cam.pitch;
   seen[2] = cam.fov;
-  const f = REDUCED ? 1 : BOIL_ORDER[Math.floor(now / BOIL_MS) % 4];
+  /* THE ROOM HOLDS STILL UNDER THE WELCOME LETTER: its button is "the one thing asking for attention while the letter is
+     up" (Carl's brief, 10 Dec 2026), so the room's lines stop boiling on the drawing they are on, and the clock's hands,
+     the snow globe's flag and the dog's blink wait, until the button has folded it away. */
+  const held = letterUp();
+  const f = held && shown >= 0 ? shown : REDUCED ? 1 : BOIL_ORDER[Math.floor(now / BOIL_MS) % 4];
   if (f !== shown) {
     boilPhases(f);
     shared.boil.value = f;
     shown = f;
     dirty = true;
   }
-  if (tickProps(now, REDUCED)) dirty = true; // the snow globe's flag and the clock's hands
+  if (!held && tickProps(now, REDUCED)) dirty = true; // the snow globe's flag and the clock's hands
   if (stepLean(now)) dirty = moving = true; // THE LEAN
   if (stepOpening(now)) dirty = moving = true; // THE OPENING FLYOVER
   if (stepViews(now, REDUCED)) dirty = true; // EACH VIEW ITS OWN PLACING

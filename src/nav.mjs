@@ -156,7 +156,10 @@ export const WORDS = {
   // the drum's page: "bass drum: COOL SYNC THINGS" (Carl, 3 Nov 2026)
   tour: { title: "Cool sync things" },
   "co-producer": {
-    title: "Why do I call myself a *co-producer?*",
+    /* the orange in the eye painting's headers, his list: "co-producer / "producer" / approach / wrong / you", and its
+       last header "Am I for you?" in place of "Who this works for" (Carl, 11 Dec 2026). Until then the question mark
+       was orange with co-producer, and the other headers had none. */
+    title: "Why do I call myself a *co-producer*?",
     text: [
       "I could just mix what you send me. I’m pretty damn good at that\u2026 but it\u2019s way more fun when I can help with that maddening final stretch of production where you’re too close to your own music to be objective.",
       // "Use the draft" (Carl, 9 Nov 2026, the officers' fixes quiz): his words with "I'll" at the front and the end mended;
@@ -166,16 +169,54 @@ export const WORDS = {
     ],
   },
   "my-people": {
-    // the co-producer's words on the same page (THINGS, the gong), after its own: "ARE YOU MY PEOPLE? first, then the
-    // coproducer part can be second" (Carl, 3 Nov 2026); they were first for a day. The button ends the page.
+    /* THE EYE PAINTING'S CARD, built up (11 Dec 2026). "Are YOU my people?" left for the welcome letter (src/letter.mjs),
+       all but its "we should probably talk", which ends this card. The co-producer's words lead, as they were, and under
+       them his way of working: "For the U plus Me card, I want to develop that quite a bit... help me to figure out how
+       to talk about my process" (Carl, 10 Dec 2026), then, of short drafts, "it needs developed and more context not short
+       replacements". Stitched from his classes' transcripts, numbered for him; 3 and 4 are his own rewrite, the "creative
+       crutch" his, a paragraph about retiring taken out by him; "I think it's good to go" (11 Dec 2026). Until then the
+       card was: Are *YOU* my people? / "I love love LOVE working with artists and producers who geek out over:" / his
+       three lines / "If you're nodding along right now, we should probably talk... and I promise I won't make you sound
+       like everyone else." / the co-producer's words. */
     then: "co-producer",
-    title: "Are *YOU* my people?",
-    text: ["I love love LOVE working with artists and producers who geek out over:"],
-    list: ["Vocals that get *STUCK IN YOUR HEAD*", "Drums that make you *PHYSICALLY UNABLE TO SIT STILL*", "Those little nerdy *SONIC EASTER EGGS* that only your superfans notice"],
-    /* the orange on the three lines of his list alone: "Only the three lines" (Carl, 9 Nov 2026, the officers' fixes quiz,
-       of the clutter officer's "When that many are lit up, none of them stands out"). Here and in the co-producer's words it
-       was where his site has it: *talk... everyone else.*, *way more fun*, *transitions*, *ear candy*, *unnecessary layers* */
-    after: ["If you’re nodding along right now, we should probably talk\u2026 and I promise I won’t make you sound like everyone else."],
+    leaves: true, // A CARD IN LEAVES
+    sections: [
+      {
+        title: "Why not just *“producer”*?",
+        text: [
+          "Honestly, because I don’t enjoy doing full productions on my own. Give me an empty session and I’ll stare at it and hate myself… but give me the early inklings of your idea and I’m a very confident adventurer.",
+          "And maybe more importantly, the artists I love working with don’t want to be hands-off. You have ideas. You like recording at home. You want your own sonic fingerprint on it.",
+        ],
+      },
+      {
+        /* "Instead of it's not my song, can it say my approach, and then I want to get rid of the first paragraph" (Carl,
+           11 Dec 2026). Until then: It's not my song / "I don't say I'll make your song better, because that's completely
+           subjective. My job is getting it as close to the vision in your head as I can, and getting the emotional impact
+           as close as I can." / these two, the second on a leaf of its own while the three were taller than a phone's
+           card. */
+        // without its "So" at the front: "Yes drop the "so" at the start of my approach" (Carl, 11 Dec 2026)
+        title: "My *approach*",
+        text: [
+          "I ask a zillion questions. I’ll probably annoy you with how many. I’m obsessed with understanding what you’re trying to do, not just sonically, but also emotionally. Unless I really understand what you’re going for, I’m just guessing.",
+          "Then I take that and turn it to 11. I bring out as much character as I can from each part. I exaggerate the emotional and dynamic contrasts. I shine a light on the quirks that make it yours.",
+        ],
+      },
+      {
+        title: "I’ll be *wrong* sometimes",
+        text: [
+          "I trust my instincts, but I challenge them. I’ve worked on songs where everything I instinctively wanted to fix was the vibe. Every time I fixed it, the song lost something. The artist was right.",
+          "That’s why the first mix I send is aiming for 80%, not a bullseye. I just want to know we’re on the same page before I go further. And it’s why I don’t have a limit on revisions.",
+        ],
+      },
+      {
+        title: "Am I for *you*?",
+        text: [
+          "You have an interesting vision and you’re open to being surprised. You want me to push you and throw curveballs. You don’t want a button monkey, and you don’t want me to be a creative crutch either.",
+          // "the "we should probably talk" text should also be the orange highlight Fairfield text" (Carl, 11 Dec 2026)
+          "If you’re nodding along right now, *we should probably talk.*",
+        ],
+      },
+    ],
     // his site's button, which goes to the form: the dog here
     button: { words: "HOLY MOLY I WANT TO TALK TO YOU ABOUT MY MUSIC", to: "contact" },
   },
@@ -883,9 +924,12 @@ export function startNav(v) {
     // ALL THE WORDS: up while nothing is open or flying (a tap's hold keeps them), on a touch screen always, with a
     // mouse until the first hover or INTRO_MS
     // the word editor keeps them all up, so each is placed among the rest (src/wordtune.mjs)
-    const up = !open && (!flight || flight.soft || holding);
+    // and none until the welcome letter has been put away: "the words should not appear yet in the room" (Carl, 10 Dec
+    // 2026); nor does anything breathe under it, its button being the one thing that moves (src/letter.mjs)
+    const lettered = !!v.lettered?.();
+    const up = !open && (!flight || flight.soft || holding) && !lettered;
     showAll(!up ? 0 : TOUCH || window.WORDS_EDITOR || (!introDone && now < introUntil) ? 1 : QUIET, up && hovered ? keyOfThing(hovered) : null);
-    const pulsing = TOUCH && !open && !flight && !reduced;
+    const pulsing = TOUCH && !open && !flight && !reduced && !lettered;
     const breath = pulsing ? PULSE_PEAK * (0.5 - 0.5 * Math.cos((2 * Math.PI * Math.max(0, now - pulseFrom)) / PULSE_MS)) : 0;
     for (const t of things) {
       const glow = breath;
@@ -1080,6 +1124,7 @@ export function startNav(v) {
     edges();
     // Homegrown's buttons and boxes: drawn, still, but the window's one action, which boils (drawBox)
     for (const b of body.querySelectorAll(".words-button, .play")) drawBox(b, { round: b.classList.contains("play"), live: b.classList.contains("act") });
+    for (const b of body.querySelectorAll(".leaf-button")) drawBox(b, { round: true });
     // their line boiling over the picture, the corners the card's own, as his photo on the bio has: "do the quote photos need
     // rounder edges or can they match the bio photo corners?" (Carl, 3 Nov 2026); a third of their height until then
     for (const b of body.querySelectorAll(".quote-photo-box")) drawBox(b, { live: true, front: true });
@@ -1552,7 +1597,11 @@ function icon(d, cls) {
 const PLAY = "M8 5.5 L19 12 L8 18.5 Z",
   PAUSE = "M7 5 H10.5 V19 H7 Z M13.5 5 H17 V19 H13.5 Z",
   BACK = "M7 6 H9 V18 H7 Z M18 6 V18 L10 12 Z",
-  NEXT = "M15 6 H17 V18 H15 Z M6 6 V18 L14 12 Z";
+  NEXT = "M15 6 H17 V18 H15 Z M6 6 V18 L14 12 Z",
+  /* the arrows that turn a card's leaves: the everyday arrow, a shaft and an open head, "we should use canonical arrow
+     buttons" (Carl, 11 Dec 2026), in place of PLAY and PLAY turned round. Drawn as lines (index.html .leaf-arrow). */
+  ARROW_BACK = "M19 12 H5 M11 6 L5 12 L11 18",
+  ARROW_NEXT = "M5 12 H19 M13 6 L19 12 L13 18";
 
 /* ---------- the record between the window and the deck ---------- */
 let DECKCAM = null,
@@ -2154,12 +2203,65 @@ const SHELLS = {
       box.append(ul);
     }
     for (const x of W.after || []) box.append(said(x));
-    // another page's words after this one's (the eye painting's carries the co-producer's)
+    /* A CARD IN LEAVES: its parts one at a time, a back and a next arrow under them, in place of one long scroll:
+       "Instead of a scroll, can it have like, next/back arrows?" (Carl, 11 Dec 2026, of the eye painting's card). On a phone every
+       leaf lies in the same place, so the card is as tall as its tallest and never jumps; the card's one action has
+       its own row under them (it waited on the last leaf at first). The arrows sit in NOW PLAYING's round buttons, with
+       no word on them. */
     const N = W.then && WORDS[W.then];
-    if (N) {
-      if (N.title) box.append(said(N.title, "h2", "next"));
-      for (const x of N.text || []) box.append(said(x));
+    const parts = [];
+    // another page's words after this one's (the eye painting's carries the co-producer's)
+    // first on the card when this page has no title of its own (the eye painting's, since the welcome letter)
+    if (N) parts.push([...(N.title ? [said(N.title, "h2", W.title ? "next" : "")] : []), ...(N.text || []).map((t) => said(t))]);
+    // and more of his words under their own titles, before the card's one action
+    for (const S of W.sections || []) parts.push([...(S.title ? [said(S.title, "h2", W.leaves ? "" : "next")] : []), ...(S.text || []).map((t) => said(t))]);
+    if (W.leaves && parts.length > 1) {
+      const book = el("div", "leaves"),
+        row = el("div", "leaf-row"),
+        back = el("button", "np-button leaf-button", { type: "button" }),
+        next = el("button", "np-button leaf-button", { type: "button" });
+      back.append(icon(ARROW_BACK, "leaf-arrow"));
+      next.append(icon(ARROW_NEXT, "leaf-arrow"));
+      back.setAttribute("aria-label", "Back");
+      next.setAttribute("aria-label", "Next");
+      /* on a laptop two parts a leaf, three leaves, and the contact form on the last in place of HOLY MOLY: "Should the
+         laptop version have more text per page?", shown two a leaf, then "What if the last page had a copy of the contact
+         form in lieu of the holy moly button? Just in the laptop version only", then, of each leaf as tall as its own
+         words (A) or all as tall as the form (B), "I like A" (Carl, 11 Dec 2026). A phone keeps a part a leaf. */
+      const wide = !upright();
+      const pages = !wide ? parts : parts.reduce((a, p, i) => (i % 2 ? a[a.length - 1].push(...p.map((e, j) => (j === 0 && e.tagName === "H2" && e.classList.add("next"), e))) : a.push([...p]), a), []);
+      if (wide && W.button) pages[pages.length - 1].push(contactForm());
+      book.classList.toggle("own-heights", wide);
+      const leaves = pages.map((p) => {
+        const d = el("div", "leaf");
+        d.append(...p);
+        return d;
+      });
+      let at = 0;
+      const show = (to) => {
+        at = Math.max(0, Math.min(leaves.length - 1, to));
+        leaves.forEach((d, i) => (d.classList.toggle("on", i === at), (d.inert = i !== at)));
+        back.classList.toggle("gone", at === 0);
+        next.classList.toggle("gone", at === leaves.length - 1);
+        back.disabled = at === 0;
+        next.disabled = at === leaves.length - 1;
+        if (holy) holy.hidden = wide && at === leaves.length - 1;
+        const sc = box.closest(".body");
+        if (sc) sc.scrollTop = 0;
+      };
+      back.addEventListener("click", () => show(at - 1));
+      next.addEventListener("click", () => show(at + 1));
+      book.append(...leaves);
+      row.append(back, next);
+      box.append(book, row);
+      /* the card's one action under the arrows on every leaf: "Make the holy moly button always present and at the
+         bottom, with the arrow buttons above it" (Carl, 11 Dec 2026). Until then it waited on the last leaf. */
+      const holy = W.button && actionButton(W.button, go);
+      if (holy) box.append(holy);
+      show(0);
+      return box;
     }
+    for (const p of parts) box.append(...p);
     // each quote with its photo off his site (sent 2 Nov 2026, Archive 17), round as his site has them
     for (const q of W.quotes || []) {
       const f = el("figure", "quote");

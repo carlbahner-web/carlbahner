@@ -297,3 +297,200 @@ export function wobblePath(w, h, r, seed, amp = 0.7, tail, fine = 1) {
   return d + "Z";
 }
 
+
+/* THE SEED PACKET CARD'S FOLD, copied from Homegrown (ss-frontend src/lib/foldOut.ts, its numbers src/lib/motion.ts
+   TUNED.cardFold, as they stood 10 Dec 2026): "we could use the seed packet animation/card that we use in homegrown...
+   So it would kind of look like a letter that I wrote to them" (Carl, 10 Dec 2026). The card grows out small and folded,
+   then unfolds flap by flap with a springy landing. The real card stays where it is at opacity 0; the fold is a
+   pointer-events: none layer of copies of it, taken away when it ends. Unchanged but for its types and three things
+   this site needs, each marked HERE. */
+export const CARD_FOLD = {
+  heights: [0.315, 0.311, 0.374], // Folds: 3, at these heights of the card (his dragged fold lines, top first)
+  style: "front", // Where the folds tuck: rolled up in front
+  persp: 790, // Depth (lower is more dramatic), px
+  thick: 7, // Card thickness (px), its edge plain charcoal
+  back: 0.12, // Back of the card, darker
+  light: 0.35, // Darkens as it tips away
+  foldMs: 410, // Each fold takes (Order: top to bottom)
+  overlap: 0.15, // Overlap (0 = one after another, 1 = together)
+  curve: [0.4, 0, 0.3, 1.5], // Feel: Springy
+  bounce: 6, // Bounce when it lands (degrees)
+  wobbles: 1.5, // Wobbles
+  settleMs: 320, // Settling time: the wobble eases out of the landing and dies away ("It feels a little jumpy")
+  growMs: 400, // Grow time
+  growFrom: 0.15, // Starts this big
+  growOver: 1.2, // Overshoot
+  closeSpeed: 1.4, // How it closes: the opening, played backwards, at this many times its speed
+  radius: 12, // the card's corner, kept round the whole time ("Can we always make the corners rounded even when folding?")
+};
+const cl01 = (x) => Math.max(0, Math.min(1, x));
+function foldBezier([x1, y1, x2, y2]) {
+  const cx = (t) => 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3;
+  const cy = (t) => 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let lo = 0,
+      hi = 1;
+    for (let i = 0; i < 30; i++) {
+      const m = (lo + hi) / 2;
+      if (cx(m) < x) lo = m;
+      else hi = m;
+    }
+    return cy((lo + hi) / 2);
+  };
+}
+const backOut = (x, k) => (k <= 0 ? 1 - (1 - x) ** 3 : 1 + (k + 1) * (x - 1) ** 3 + k * (x - 1) ** 2);
+/** The fold at `time` ms: how big it has grown, and each panel's angle (the first never turns). */
+export function foldPose(F, n, time) {
+  const ease = foldBezier(F.curve);
+  const g = cl01(time / Math.max(1, F.growMs));
+  const scale = F.growFrom + (1 - F.growFrom) * backOut(g, F.growOver);
+  const ang = Array(n).fill(0);
+  let at = F.growMs,
+    end = F.growMs;
+  for (let k = 1; k < n; k++) {
+    const s = at,
+      d = F.foldMs;
+    end = Math.max(end, s + d + F.settleMs);
+    at += d * (1 - F.overlap);
+    const full = 179.5 * (F.style === "front" ? 1 : -1),
+      u = (time - s) / Math.max(1, d);
+    if (u <= 0) ang[k] = full;
+    else if (u < 1) ang[k] = full * (1 - ease(u));
+    else {
+      // the landing wobble starts from still and dies away by the end of the settling time
+      const w = cl01((time - s - d) / Math.max(1, F.settleMs)),
+        fade = (1 - w) * (1 - w);
+      ang[k] = (-Math.sign(full) * F.bounce * fade * (1 - Math.cos(2 * Math.PI * Math.max(0.5, F.wobbles) * w))) / 2;
+    }
+  }
+  return { scale, ang, end };
+}
+/** Fold `panel` out of the page point `from`, in `heights` (shares of its height, top first). Returns a stop.
+    HERE: `back` folds it away again instead (CARD_FOLD.closeSpeed, "the opening, played backwards", which Homegrown's
+    popups have as a number and its garden canvas plays), the panel left hidden for whoever asked to take away; `done`
+    is called when either ends; `fill` is the card's own cream for the flaps' fronts. */
+export function foldOut(panel, from, heights, { back = false, done = () => {}, fill = "#fcf7e8", tune = {} } = {}) {
+  /* hidden at once, folded two frames later: the popup's hand-drawn lines (Wobble) are drawn once its size is measured,
+     a frame after it mounts, and the copies have to carry them */
+  if (!back) panel.style.opacity = "0";
+  let stopped = false,
+    stopFold = () => {};
+  const wait = requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (!stopped) stopFold = buildFold(panel, from, heights, back, done, fill, tune);
+    }),
+  );
+  return () => {
+    stopped = true;
+    cancelAnimationFrame(wait);
+    stopFold();
+    if (!back) panel.style.opacity = "";
+  };
+}
+function buildFold(panel, from, heights, backwards, done, fill, tune = {}) {
+  const F = { ...CARD_FOLD, ...tune }; // HERE: a caller's own numbers over Homegrown's (the welcome letter's, LETTER_FOLD)
+  const r = panel.getBoundingClientRect();
+  const W = r.width,
+    H = r.height,
+    T = F.thick,
+    R = F.radius,
+    n = heights.length;
+  const grow = document.createElement("div");
+  grow.setAttribute("aria-hidden", "true");
+  Object.assign(grow.style, {
+    position: "fixed",
+    left: `${r.left}px`,
+    top: `${r.top}px`,
+    width: `${W}px`,
+    height: `${H}px`,
+    zIndex: "2147483000",
+    pointerEvents: "none",
+    transformOrigin: `${from.x - r.left}px ${from.y - r.top}px`,
+  });
+  const persp = document.createElement("div");
+  Object.assign(persp.style, { position: "absolute", inset: "0", perspective: `${F.persp}px`, perspectiveOrigin: "50% 40%" });
+  grow.append(persp);
+  const face = (y0, h, back) => {
+    const f = document.createElement("div");
+    Object.assign(f.style, { position: "absolute", inset: "0", overflow: "hidden", backfaceVisibility: "hidden", background: back ? "#f6efdc" : fill, transform: back ? `rotateX(180deg) translateZ(${T / 2}px)` : `translateZ(${T / 2}px)` });
+    if (!back) {
+      const copy = panel.cloneNode(true);
+      copy.removeAttribute("id");
+      copy.setAttribute("aria-hidden", "true");
+      Object.assign(copy.style, { position: "absolute", left: "0", top: `${-y0}px`, width: `${W}px`, height: `${H}px`, margin: "0", opacity: "1", animation: "none", transform: "none", maxHeight: "none" });
+      f.append(copy);
+    }
+    const dim = document.createElement("div");
+    Object.assign(dim.style, { position: "absolute", inset: "0", background: "#2c2c2a", opacity: "0" });
+    f.append(dim);
+    return { f, dim, h };
+  };
+  const panels = [];
+  let parent = persp,
+    y0 = 0;
+  heights.forEach((share, i) => {
+    const h = share * H,
+      d = document.createElement("div");
+    Object.assign(d.style, { position: "absolute", left: "0", top: `${i === 0 ? 0 : panels[i - 1].h}px`, width: `${W}px`, height: `${h}px`, transformStyle: "preserve-3d" });
+    const front = face(y0, h, false),
+      back = face(y0, h, true);
+    // the card's edge, plain charcoal (his "the card edge can be a plain charcoal too")
+    const edge = document.createElement("div");
+    Object.assign(edge.style, { position: "absolute", left: `${R}px`, top: `${h}px`, width: `${W - 2 * R}px`, height: `${T}px`, background: "#2c2c2a", transformOrigin: "50% 0", transform: `translateZ(${T / 2}px) rotateX(-90deg)` });
+    d.append(front.f, back.f, edge);
+    parent.append(d);
+    panels.push({ d, front, back, h, edge });
+    parent = d;
+    y0 += h;
+  });
+  (panel.parentElement ?? document.body).append(grow); // inside the popup layer, so it wears what the popup wears
+  panel.style.opacity = "0";
+  let raf = 0,
+    over = false;
+  const t0 = performance.now();
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    grow.remove();
+    if (!backwards) panel.style.opacity = "";
+    if (!over) (over = true), done();
+  };
+  const total = foldPose(F, n, 0).end;
+  const frame = () => {
+    const went = performance.now() - t0;
+    const time = backwards ? total - went * F.closeSpeed : went; // HERE: the opening, played backwards
+    const ps = foldPose(F, n, Math.max(0, time));
+    grow.style.transform = `scale(${ps.scale})`;
+    let abs = 0;
+    panels.forEach((pn, i) => {
+      const a = ps.ang[i];
+      abs += a;
+      pn.d.style.transformOrigin = `50% 0 ${i === 0 ? 0 : T / 2}px`;
+      pn.d.style.transform = `rotateX(${a}deg)`;
+      // corners kept round: a panel's foot rounds off as the one under it swings away ("always make the corners rounded")
+      const below = i + 1 < n ? Math.min(1, Math.abs(ps.ang[i + 1]) / 60) : 1;
+      const rTop = i === 0 ? R : 0,
+        rBot = R * below;
+      pn.front.f.style.borderRadius = `${rTop}px ${rTop}px ${rBot}px ${rBot}px`;
+      pn.back.f.style.borderRadius = `${rBot}px ${rBot}px ${rTop}px ${rTop}px`;
+      pn.edge.style.display = i + 1 < n && below > 0.05 ? "" : "none";
+      const c = Math.cos((abs * Math.PI) / 180);
+      pn.front.dim.style.opacity = String((F.light * (1 - c)) / 2);
+      pn.back.dim.style.opacity = String(Math.min(0.9, F.back + (F.light * (1 + c)) / 2));
+    });
+    if (backwards ? time <= 0 : time >= ps.end) stop();
+    else raf = requestAnimationFrame(frame);
+  };
+  frame();
+  return stop;
+}
+
+/* A HIGHLIGHTED LETTER'S NUDGE, copied from Homegrown's carousel editor (ss-frontend src/lib/carousel.ts letterNudge,
+   unchanged but for its types): how far one letter of a highlighted word sits from its place, and how far it turns, in
+   one drawing of the boil. `amount` is the carousel's "Highlight boil", 1.5 px on its slides. */
+export function letterNudge(seed, amount) {
+  let x = (Math.abs(Math.round(seed)) * 9301 + 49297) % 233280;
+  const rnd = () => ((x = (x * 9301 + 49297) % 233280), x / 233280) * 2 - 1;
+  return { dx: rnd() * amount * 0.6, dy: rnd() * amount * 0.6, turn: rnd() * amount * 0.012 };
+}

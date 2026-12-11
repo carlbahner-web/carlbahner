@@ -69,7 +69,7 @@ Traced from `brief/photos/03-full-set-camera-view.jpeg`. Each piece's code comme
 
 - **Which thing opens which card** (`THINGS` in `src/nav.mjs`): the console, HEAR FOR YOURSELF (the player); the map,
   WHAT THEY SAID (the logos running past, then the quotes); the drum, OBLIGATORY THIRD-PERSON BIOGRAPHY; the dog,
-  CONTACT; the eye painting, ARE YOU MY PEOPLE? with the co-producer words; the snow globe, StudioLand, StudioLand MGMT
+  CONTACT; the eye painting, YOU + ME (the co-producer words and his way of working, below); the snow globe, StudioLand, StudioLand MGMT
   and HOMEGROWN; Buzz, BUZZ'S WILD RIDE. The frame, gong, mug and book open nothing.
 - **The words on the walls** (`WORD_AT` in `src/props.mjs`, laid out in his word editor): LISTEN, QUOTES, CONTACT and
   STUDIOLAND under the map, ABOUT and YOU / + / ME down the arch. Quiet (18%) on a laptop until hovered, full on a touch
@@ -86,9 +86,22 @@ Traced from `brief/photos/03-full-set-camera-view.jpeg`. Each piece's code comme
   after the card closes, with **NOW PLAYING** (back, play/pause, next, the song, ×) in the room's corner; opening the
   player again takes the song back. A song that doesn't load or stalls 6 s says so and tries again on a tap. Nothing
   makes a sound until a visitor taps; the room's own sounds wait for his (`src/sound.mjs`, no speaker until then).
+- **YOU + ME** (the eye painting's card, `WORDS["my-people"]`, 11 Dec 2026): his co-producer words, then Why not
+  just "producer"?, My approach, I'll be wrong sometimes, Am I for you?, built from his classes' transcripts and his
+  rewrites ("it needs developed and more context not short replacements"; "good to go"). Its parts turn with a back and
+  a next arrow, no scroll ("Instead of a scroll, can it have like, next/back arrows?"). A phone has a part a page, each
+  page the same height, HOLY MOLY under the arrows on every one; a laptop two parts a page, each as tall as its words,
+  and the contact form on the last in place of HOLY MOLY ("I like A"). His orange: co-producer, "producer", approach,
+  wrong, you, and *we should probably talk* in DW Fairfield.
 - **Contact** goes to Netlify's forms (FormSubmit if not), keeps a half-written message until it's sent, catches an
   email that can't be replied to ("Almost there! Just need your email so I can reply."), and thanks with "HOLY MOLY, it
   sent!".
+- **The welcome letter** (`src/letter.mjs`, 10-11 Dec 2026): once the flyover lands, his letter unfolds from the
+  middle of the screen as HOMEGROWN's seed packet card does (copied into `src/garden-bits.mjs`), the room blurring
+  behind it over the unfold and the wall words waiting; his words ("Are YOU my people?" and its list, which left the eye
+  painting's card), his name drawn as the signature, PS click on everything, and his boiling yellow button BUT CLICK
+  THIS FIRST, which folds it away. Its orange boils. Once a day ("if they visit again on another day, then it does show
+  up"); never under a link straight to a page; `?letter=1` shows it regardless.
 - **Loading**: his record turning on the room's cream until every picture and shader is in; nothing takes a click under
   it. Old addresses come to the room (`404.html`); a link to a page (`#portfolio`, `#bio`, `#contact`, `#artists`,
   `#my-people`, `#studioland`, `#wild-ride`) opens it.

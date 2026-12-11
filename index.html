@@ -367,6 +367,49 @@
       .words h2.next {
         margin-top: 24px;
       }
+      /* A CARD IN LEAVES (src/nav.mjs): every leaf in one place, only one showing, its arrows in a row under them */
+      .leaves {
+        display: grid;
+      }
+      .leaf {
+        grid-area: 1 / 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px; /* .shell's */
+        visibility: hidden;
+      }
+      .leaf.on {
+        visibility: visible;
+      }
+      /* on a laptop each leaf as tall as its own words, the card growing for the form on the last (A, "I like A", Carl,
+         11 Dec 2026) */
+      /* the orange in a leaf's words in his heading face, at the reading size: "we should probably talk" (Carl, 11 Dec
+         2026), as the welcome letter's orange */
+      .leaf p .hi {
+        font: 400 var(--fs-body)/1 "DW Fairfield", system-ui, sans-serif;
+      }
+      .leaves.own-heights .leaf:not(.on) {
+        display: none;
+      }
+      .leaf-row {
+        display: flex;
+        justify-content: space-between;
+        margin-block: -6px; /* the round buttons' own air is room enough: the button under them fits a phone's card */
+      }
+      .leaf-button.gone {
+        visibility: hidden;
+      }
+      .leaf-arrow {
+        position: relative;
+        z-index: 1;
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: #2c2c2a;
+        stroke-width: 2.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
       /* SHEET: down the right side of the window, the thing framed in the room left of it */
       #win.sheet {
         top: 16px;
@@ -663,6 +706,118 @@
         cursor: pointer;
       }
       /* the quiet one: its line and no fill, beside the one mustard action (Spotify under the songs, 7 Nov 2026) */
+      /* THE WELCOME LETTER (src/letter.mjs): a Homegrown card in the middle of the room, his letter on it. Laid out in ems
+         so it is drawn with the room (--k, src/stage.mjs) and brought down to fit a short screen (--fit), never rewrapping.
+         The cards' three text sizes, their gaps and their rust; the card's line still, its one button boiling. */
+      .letter {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 5;
+        box-sizing: border-box;
+        width: 21.5em;
+        padding: 1.5em;
+        display: flex;
+        flex-direction: column;
+        gap: 1em;
+        --fill: #fcf7e8;
+        --line: rgba(44, 44, 42, 0.38);
+        color: var(--ink);
+        font-size: calc(16px * var(--k, 1) * var(--fit, 1));
+        font-family: "DM Sans", system-ui, sans-serif;
+        line-height: 1.2;
+      }
+      body:not(.upright) .letter {
+        width: 30em;
+      }
+      /* the room blurred behind the letter (src/letter.mjs), under the room's drawn edge */
+      #letter-blur {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        border-radius: 12px;
+        -webkit-backdrop-filter: blur(0.5vmax);
+        backdrop-filter: blur(0.5vmax);
+        opacity: 0;
+        transition: opacity 1.4s ease-in-out; /* its time set by src/letter.mjs: as long as the letter takes to unfold */
+      }
+      #letter-blur.in {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #letter-blur {
+          transition: none;
+        }
+      }
+      body:not(.upright) .letter.wide {
+        width: 40em;
+        gap: 0.75em;
+      }
+      .letter > :not(svg) {
+        --line: var(--ink);
+      }
+      .letter h2 {
+        margin: 0;
+        font: 400 1.7em/0.8 "DW Fairfield", system-ui, sans-serif;
+      }
+      /* SET AS HIS CAROUSELS ARE: "Can we use the dm sans and dw Fairfield like I do in the carousel editor?" (Carl, 10 Dec
+         2026). There (ss-frontend src/lib/carousel.ts FACES) what you read is DM Sans Bold at a line height of 1.28, and
+         the big words are DW Fairfield in capitals, highlighted in the cream ground's rust. So the letter's sentences are
+         DM Sans Bold, and his capital phrases are DW Fairfield; DM Sans at its plain weight, the capitals bold, until then. */
+      .letter p,
+      .letter li {
+        margin: 0;
+        font-size: 1.17em;
+        font-weight: 700;
+        line-height: 1.28;
+      }
+      .letter li .hi {
+        font: 400 1.18em/1 "DW Fairfield", system-ui, sans-serif;
+        letter-spacing: 0.01em;
+      }
+      .letter ul {
+        margin: 0;
+        padding-left: 1.4em;
+        display: grid;
+        gap: 0.5em;
+      }
+      .letter .hi {
+        color: var(--rust);
+        font-weight: 700;
+      }
+      /* a highlighted word's letters, each nudged on the boil's beat (src/letter.mjs THE ORANGE WORDS BOIL) */
+      .letter .hi .word {
+        display: inline-block;
+        white-space: nowrap;
+      }
+      .letter .hi .ch {
+        display: inline-block;
+      }
+      /* his name, signed under his words */
+      .letter .sign {
+        display: block;
+        width: 11em;
+        height: auto;
+      }
+      .letter .ps {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75em;
+      }
+      .letter.wide .ps {
+        flex-direction: row;
+        align-items: center;
+        gap: 1em;
+      }
+      .letter .words-button {
+        min-height: 1.6em;
+        min-width: 0;
+        padding: 0.32em 0.86em;
+        font-size: 1.17em;
+        align-self: auto;
+      }
       /* NOW PLAYING (src/nav.mjs): a song left playing, in the room's bottom corner, its name and a pause and a stop, drawn
          as the cards are */
       .now-playing {
