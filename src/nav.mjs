@@ -156,7 +156,10 @@ export const WORDS = {
   // the drum's page: "bass drum: COOL SYNC THINGS" (Carl, 3 Nov 2026)
   tour: { title: "Cool sync things" },
   "co-producer": {
-    title: "Why do I call myself a *co-producer?*",
+    /* the orange in the eye painting's headers, his list: "co-producer / "producer" / approach / wrong / you", and its
+       last header "Am I for you?" in place of "Who this works for" (Carl, 11 Dec 2026). Until then the question mark
+       was orange with co-producer, and the other headers had none. */
+    title: "Why do I call myself a *co-producer*?",
     text: [
       "I could just mix what you send me. I’m pretty damn good at that\u2026 but it\u2019s way more fun when I can help with that maddening final stretch of production where you’re too close to your own music to be objective.",
       // "Use the draft" (Carl, 9 Nov 2026, the officers' fixes quiz): his words with "I'll" at the front and the end mended;
@@ -179,7 +182,7 @@ export const WORDS = {
     leaves: true, // A CARD IN LEAVES
     sections: [
       {
-        title: "Why not just “producer”?",
+        title: "Why not just *“producer”*?",
         text: [
           "Honestly, because I don’t enjoy doing full productions on my own. Give me an empty session and I’ll stare at it and hate myself… but give me the early inklings of your idea and I’m a very confident adventurer.",
           "And maybe more importantly, the artists I love working with don’t want to be hands-off. You have ideas. You like recording at home. You want your own sonic fingerprint on it.",
@@ -191,21 +194,21 @@ export const WORDS = {
            subjective. My job is getting it as close to the vision in your head as I can, and getting the emotional impact
            as close as I can." / these two, the second on a leaf of its own while the three were taller than a phone's
            card. */
-        title: "My approach",
+        title: "My *approach*",
         text: [
           "So I ask a zillion questions. I’ll probably annoy you with how many. I’m obsessed with understanding what you’re trying to do, not just sonically, but also emotionally. Unless I really understand what you’re going for, I’m just guessing.",
           "Then I take that and turn it to 11. I bring out as much character as I can from each part. I exaggerate the emotional and dynamic contrasts. I shine a light on the quirks that make it yours.",
         ],
       },
       {
-        title: "I’ll be wrong sometimes",
+        title: "I’ll be *wrong* sometimes",
         text: [
           "I trust my instincts, but I challenge them. I’ve worked on songs where everything I instinctively wanted to fix was the vibe. Every time I fixed it, the song lost something. The artist was right.",
           "That’s why the first mix I send is aiming for 80%, not a bullseye. I just want to know we’re on the same page before I go further. And it’s why I don’t have a limit on revisions.",
         ],
       },
       {
-        title: "Who this works for",
+        title: "Am I for *you*?",
         text: [
           "You have an interesting vision and you’re open to being surprised. You want me to push you and throw curveballs. You don’t want a button monkey, and you don’t want me to be a creative crutch either.",
           "If you’re nodding along right now, we should probably talk.",
