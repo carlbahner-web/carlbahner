@@ -367,6 +367,27 @@
       .words h2.next {
         margin-top: 24px;
       }
+      /* A CARD IN LEAVES (src/nav.mjs): every leaf in one place, only one showing, its arrows in a row under them */
+      .leaves {
+        display: grid;
+      }
+      .leaf {
+        grid-area: 1 / 1;
+        display: flex;
+        flex-direction: column;
+        gap: 12px; /* .shell's */
+        visibility: hidden;
+      }
+      .leaf.on {
+        visibility: visible;
+      }
+      .leaf-row {
+        display: flex;
+        justify-content: space-between;
+      }
+      .leaf-button.gone {
+        visibility: hidden;
+      }
       /* SHEET: down the right side of the window, the thing framed in the room left of it */
       #win.sheet {
         top: 16px;

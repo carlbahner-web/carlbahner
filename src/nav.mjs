@@ -176,6 +176,7 @@ export const WORDS = {
        three lines / "If you're nodding along right now, we should probably talk... and I promise I won't make you sound
        like everyone else." / the co-producer's words. */
     then: "co-producer",
+    leaves: true, // A CARD IN LEAVES
     sections: [
       {
         title: "Why not just “producer”?",
@@ -189,6 +190,11 @@ export const WORDS = {
         text: [
           "I don’t say I’ll make your song better, because that’s completely subjective. My job is getting it as close to the vision in your head as I can, and getting the emotional impact as close as I can.",
           "So I ask a zillion questions. I’ll probably annoy you with how many. I’m obsessed with understanding what you’re trying to do, not just sonically, but also emotionally. Unless I really understand what you’re going for, I’m just guessing.",
+        ],
+      },
+      // the same part, over the leaf: three paragraphs are taller than a phone's card, and a leaf never scrolls
+      {
+        text: [
           "Then I take that and turn it to 11. I bring out as much character as I can from each part. I exaggerate the emotional and dynamic contrasts. I shine a light on the quirks that make it yours.",
         ],
       },
@@ -1114,6 +1120,7 @@ export function startNav(v) {
     edges();
     // Homegrown's buttons and boxes: drawn, still, but the window's one action, which boils (drawBox)
     for (const b of body.querySelectorAll(".words-button, .play")) drawBox(b, { round: b.classList.contains("play"), live: b.classList.contains("act") });
+    for (const b of body.querySelectorAll(".leaf-button")) drawBox(b, { round: true });
     // their line boiling over the picture, the corners the card's own, as his photo on the bio has: "do the quote photos need
     // rounder edges or can they match the bio photo corners?" (Carl, 3 Nov 2026); a third of their height until then
     for (const b of body.querySelectorAll(".quote-photo-box")) drawBox(b, { live: true, front: true });
@@ -1586,7 +1593,8 @@ function icon(d, cls) {
 const PLAY = "M8 5.5 L19 12 L8 18.5 Z",
   PAUSE = "M7 5 H10.5 V19 H7 Z M13.5 5 H17 V19 H13.5 Z",
   BACK = "M7 6 H9 V18 H7 Z M18 6 V18 L10 12 Z",
-  NEXT = "M15 6 H17 V18 H15 Z M6 6 V18 L14 12 Z";
+  NEXT = "M15 6 H17 V18 H15 Z M6 6 V18 L14 12 Z",
+  LEAF_BACK = "M16 5.5 L5 12 L16 18.5 Z"; // PLAY, turned round
 
 /* ---------- the record between the window and the deck ---------- */
 let DECKCAM = null,
@@ -2188,17 +2196,52 @@ const SHELLS = {
       box.append(ul);
     }
     for (const x of W.after || []) box.append(said(x));
-    // another page's words after this one's (the eye painting's carries the co-producer's)
+    /* A CARD IN LEAVES: its parts one at a time, a back and a next arrow under them, in place of one long scroll:
+       "Instead of a scroll, can it have like, next/back arrows?" (Carl, 11 Dec 2026, of the eye painting's card). Every
+       leaf lies in the same place, so the card is as tall as its tallest and never jumps; the card's one action waits on
+       the last. The arrows are NOW PLAYING's round buttons, with no word on them. */
     const N = W.then && WORDS[W.then];
-    if (N) {
-      // first on the card when this page has no title of its own (the eye painting's, since the welcome letter)
-      if (N.title) box.append(said(N.title, "h2", W.title ? "next" : ""));
-      for (const x of N.text || []) box.append(said(x));
-    }
+    const parts = [];
+    // another page's words after this one's (the eye painting's carries the co-producer's)
+    // first on the card when this page has no title of its own (the eye painting's, since the welcome letter)
+    if (N) parts.push([...(N.title ? [said(N.title, "h2", W.title ? "next" : "")] : []), ...(N.text || []).map((t) => said(t))]);
     // and more of his words under their own titles, before the card's one action
-    for (const S of W.sections || []) {
-      box.append(said(S.title, "h2", "next"), ...(S.text || []).map((t) => said(t)));
+    for (const S of W.sections || []) parts.push([...(S.title ? [said(S.title, "h2", W.leaves ? "" : "next")] : []), ...(S.text || []).map((t) => said(t))]);
+    if (W.leaves && parts.length > 1) {
+      const book = el("div", "leaves"),
+        row = el("div", "leaf-row"),
+        back = el("button", "np-button leaf-button", { type: "button" }),
+        next = el("button", "np-button leaf-button", { type: "button" });
+      back.append(icon(LEAF_BACK, "np-icon"));
+      next.append(icon(PLAY, "np-icon"));
+      back.setAttribute("aria-label", "Back");
+      next.setAttribute("aria-label", "Next");
+      const leaves = parts.map((p) => {
+        const d = el("div", "leaf");
+        d.append(...p);
+        return d;
+      });
+      if (W.button) leaves[leaves.length - 1].append(actionButton(W.button, go));
+      let at = 0;
+      const show = (to) => {
+        at = Math.max(0, Math.min(leaves.length - 1, to));
+        leaves.forEach((d, i) => (d.classList.toggle("on", i === at), (d.inert = i !== at)));
+        back.classList.toggle("gone", at === 0);
+        next.classList.toggle("gone", at === leaves.length - 1);
+        back.disabled = at === 0;
+        next.disabled = at === leaves.length - 1;
+        const sc = box.closest(".body");
+        if (sc) sc.scrollTop = 0;
+      };
+      back.addEventListener("click", () => show(at - 1));
+      next.addEventListener("click", () => show(at + 1));
+      book.append(...leaves);
+      row.append(back, next);
+      box.append(book, row);
+      show(0);
+      return box;
     }
+    for (const p of parts) box.append(...p);
     // each quote with its photo off his site (sent 2 Nov 2026, Archive 17), round as his site has them
     for (const q of W.quotes || []) {
       const f = el("figure", "quote");
