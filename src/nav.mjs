@@ -2372,6 +2372,14 @@ function sentToast() {
 }
 const DRAFT = {}; // what the visitor has typed, until it is sent (A HALF-WRITTEN MESSAGE IS KEPT)
 const EMAIL_SAYS = "Almost there! Just need your email so I can reply.";
+/* NOTHING A PERSON CAN SEE IS EMPTY TOO: the 12 Dec 2026 Godzilla round (ss-frontend docs/godzilla-2026-12-12/h11.md,
+   hole 3): a name and message of a zero-width space and a Braille blank sent, and SENT! said so, because trim() takes off
+   spaces but not the characters that draw nothing. These are HOMEGROWN's (ss-frontend src/lib/visibleText.ts, copied:
+   nothing here imports from it): the soft hyphen, the joiners and zero-width spaces, the direction marks, the byte-order
+   mark, and the blanks that are letters (the Braille blank, the Hangul fillers). tests/holes-dec12.mjs holds it. */
+const INVISIBLE = /[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0]/g;
+const seen = (v) => String(v ?? "").replace(INVISIBLE, "").trim() !== "";
+
 function contactForm() {
   const f = el("form", "form");
   const field = (label, input) => {
@@ -2433,8 +2441,9 @@ function contactForm() {
     if (button.disabled) return;
     /* A BOX OF SPACES IS EMPTY: the chief hole-poker's second hole (docs/GODZILLA-2026-11-08.md; Carl, 8 Nov 2026: "Fix
        it"). The browser counts spaces as filled in, so a name and message of spaces sent, and HOLY MOLY said it had. Now
-       they are taken out and the browser's own "fill out this field" comes up, as for an empty box. */
-    const blank = [...f.querySelectorAll("[required]")].filter((x) => !x.value.trim());
+       they are taken out and the browser's own "fill out this field" comes up, as for an empty box. A box of characters
+       that draw nothing is empty the same way (`seen`, above; 12 Dec 2026). */
+    const blank = [...f.querySelectorAll("[required]")].filter((x) => !seen(x.value));
     if (blank.length) {
       for (const x of blank) x.value = "";
       f.reportValidity();
