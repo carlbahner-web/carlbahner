@@ -60,8 +60,8 @@ function said(text, tag = "p", cls = "") {
 /* THE ORANGE WORDS BOIL: "The orange highlighted words should boil" (Carl, 10 Dec 2026), as the highlighted words on his
    carousels do (ss-frontend src/admin/Content.tsx, src/lib/carousel.ts letterNudge): every letter of them sits a hair
    off its place and turned a hair, three drawings of it shown 0,1,2,1 on the boil's beat. The carousel's 1.5 px on a
-   58 px line, here twice that share of the letters' own size (NUDGE, in em) so it shows at a letter's size and grows with it. Still for
-   someone who asks for less motion. Returns what stops it. */
+   58 px line, here twice that share of the letters' own size (NUDGE, in em) so it shows at a letter's size and grows with it. It boils
+   whatever the screen's Reduce Motion setting says (REDUCE MOTION IS FOR THE BIG SWOOPS, src/studio.mjs). Returns what stops it. */
 const NUDGE = 3 / 58; // twice the carousel's share: its letters are far bigger than a letter's on a phone, where 1.5 moved a third of a pixel
 function boilWords(card) {
   const letters = [];
@@ -81,7 +81,6 @@ function boilWords(card) {
     });
     n++;
   }
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
   let shown = -1,
     raf = 0;
   const tick = (now) => {
@@ -105,14 +104,14 @@ export const letterUp = () => S.up;
 /** Does the letter keep this press, key or swipe from the room? Everything outside it while it waits or is up. */
 export const letterKeeps = (e) => (S.waiting || S.up) && !(S.card && e.target instanceof Node && S.card.contains(e.target));
 
-/** Unfold the letter over the room; `still`: less motion asked for, so it is simply there. `then` runs once its button
-    has folded it away. */
+/** Unfold the letter over the room, whatever the Reduce Motion setting says (a card opening, not a big swoop). `then`
+    runs once its button has folded it away. */
 /* SOFTER THAN THE SEED PACKET: "looks harsh on load, like the animation itself seems very abrupt and stark while it
    unfolds" (Carl, 11 Dec 2026). Homegrown's numbers are for a small popup; the letter is far bigger, so its folded backs
    read as grey slabs and its last flap swung out huge. Paler backs, slower folds, a gentler landing, and depth scaled
    to the letter's size (in showLetter). */
 const LETTER_FOLD = { ...CARD_FOLD, back: 0.03, light: 0.12, foldMs: 560, bounce: 3, growMs: 520, growOver: 0.6 };
-export function showLetter({ still = false, then = () => {} } = {}) {
+export function showLetter({ then = () => {} } = {}) {
   if (!S.waiting) return;
   S.waiting = false;
   S.up = true;
@@ -177,7 +176,7 @@ export function showLetter({ still = false, then = () => {} } = {}) {
     const r = card.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   };
-  if (!still) stopFold = foldOut(card, middle(), CARD_FOLD.heights, { tune: { ...LETTER_FOLD, persp: Math.max(CARD_FOLD.persp, 2.4 * card.offsetHeight) } });
+  stopFold = foldOut(card, middle(), CARD_FOLD.heights, { tune: { ...LETTER_FOLD, persp: Math.max(CARD_FOLD.persp, 2.4 * card.offsetHeight) } });
   go.focus({ preventScroll: true });
 
   const gone = () => {
@@ -200,7 +199,6 @@ export function showLetter({ still = false, then = () => {} } = {}) {
     }
     stopFold(); // the letter as it is, if the button is pressed while it is still unfolding
     go.blur();
-    if (still) return gone();
     blur.style.transitionDuration = UNFOLD_MS / CARD_FOLD.closeSpeed + "ms";
     blur.classList.remove("in");
     card.style.opacity = "0";

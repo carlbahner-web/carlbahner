@@ -126,10 +126,16 @@ const winOpen = (p) => p.evaluate(() => !document.querySelector("#win").hidden);
   });
   const yaw = () => p.evaluate(() => window.__studio.cam.tyaw);
   const y0 = await yaw();
+  /* the page's clock held still for the press, so it lasts as long as a real tap: the room boils under reduced motion
+     too since 14 Dec 2026 ("Ignore it everywhere except the big swoops", Carl), and in the tests' software browser its
+     frames stretched this tap past a tap's 700 ms (src/studio.mjs A TAP IS NOT A GRAB) */
+  await p.clock.install();
+  await p.clock.pauseAt(Date.now() + 1000);
   await touch("touchStart", at.x, at.y);
   for (const d of [3, 6, 10]) await touch("touchMove", at.x + d, at.y + d / 2);
   expect(Math.abs((await yaw()) - y0) < 1e-6, "4. a fingertip's roll on a tap turned the room under it");
   await touch("touchEnd");
+  await p.clock.resume();
   await p.waitForTimeout(7000);
   expect(await p.evaluate(() => location.hash === "#artists" && !document.querySelector("#win").hidden), "4. a tap with a fingertip's roll did not open the map's page");
   await p.keyboard.press("Escape");

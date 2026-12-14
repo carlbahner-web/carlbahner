@@ -326,11 +326,11 @@ export function startNav(v) {
   v.shared.navRest.value = 1; // the garden's own strength, on the outside edge alone
   v.shared.navLook.value = 1; // the light (props.mjs's shader keeps the other two looks' numbers: 0 boil, 2 ink)
 
-  const touches = !reduced;
-  document.body.classList.toggle("touches", touches);
+  // the small touches play whatever the Reduce Motion setting says (src/studio.mjs REDUCE MOTION IS FOR THE BIG SWOOPS)
+  document.body.classList.add("touches");
   const dog = props.find((m) => m.userData.prop.id === "dog");
   // the dog blinks twice a moment from now (its blink in src/props.mjs tickProps), noticing what just happened
-  const notice = (ms) => touches && dog && Object.assign(dog.userData, { nextBlink: performance.now() + ms, again: true });
+  const notice = (ms) => dog && Object.assign(dog.userData, { nextBlink: performance.now() + ms, again: true });
   let pressed = null; // { t, t0 }: a thing's press
   // the words on the teal wall for the thing under the pointer: its page's title, or a link's own name (`says`)
   // his words for each, by the page it opens (3 Nov 2026), so they follow a page to whatever thing opens it
@@ -920,7 +920,8 @@ export function startNav(v) {
        "The timing feels arbitrary and def not often enough to grab attention", then "Oh can they just all be a steady
        pulse in and out?". So with no mouse to hover (a touch screen), every thing that opens breathes together, in and
        out to the light the mouse brings on a laptop, every PULSE_MS. Never while a window is open or the camera is
-       flying, and not at all for someone who asks for less motion. */
+       flying; whatever the Reduce Motion setting says, a glow being no swoop (src/studio.mjs REDUCE MOTION IS FOR THE
+       BIG SWOOPS). */
     // ALL THE WORDS: up while nothing is open or flying (a tap's hold keeps them), on a touch screen always, with a
     // mouse until the first hover or INTRO_MS
     // the word editor keeps them all up, so each is placed among the rest (src/wordtune.mjs)
@@ -929,7 +930,7 @@ export function startNav(v) {
     const lettered = !!v.lettered?.();
     const up = !open && (!flight || flight.soft || holding) && !lettered;
     showAll(!up ? 0 : TOUCH || window.WORDS_EDITOR || (!introDone && now < introUntil) ? 1 : QUIET, up && hovered ? keyOfThing(hovered) : null);
-    const pulsing = TOUCH && !open && !flight && !reduced && !lettered;
+    const pulsing = TOUCH && !open && !flight && !lettered;
     const breath = pulsing ? PULSE_PEAK * (0.5 - 0.5 * Math.cos((2 * Math.PI * Math.max(0, now - pulseFrom)) / PULSE_MS)) : 0;
     for (const t of things) {
       const glow = breath;
@@ -943,7 +944,7 @@ export function startNav(v) {
         continue;
       }
       if (t.hot !== aim) {
-        t.hot += (aim - t.hot) * (reduced ? 1 : 0.22);
+        t.hot += (aim - t.hot) * 0.22;
         if (Math.abs(aim - t.hot) < 0.02) t.hot = aim;
         t.mesh.material.uniforms.hot.value = t.hot;
         t.mesh.material.uniforms.hotInk.value = t === focused ? RUST : INK;
@@ -1185,7 +1186,7 @@ export function startNav(v) {
     // a lean is the only move: the turn holds where it is while the camera walks over (studio.mjs THE LEAN)
     // his saved cameras (viewtune.mjs) are for a laptop's card; a phone upright frames the thing in the top half
     const to = t.leaning ? { yaw: cam.yaw, pitch: cam.pitch, fov: cam.fov } : laptopCamera(t.hash) || frame(t);
-    if (touches && !jump && !pressed)
+    if (!jump && !pressed)
       pressed = {
         t,
         t0: performance.now(),
@@ -1263,7 +1264,7 @@ export function startNav(v) {
       win.removeEventListener("transitionend", ended);
       if (!open) win.hidden = true;
     };
-    const ended = (e) => e.target === win && e.propertyName === (reduced ? "opacity" : "transform") && gone();
+    const ended = (e) => e.target === win && e.propertyName === "transform" && gone();
     win.addEventListener("transitionend", ended);
     setTimeout(gone, 900); // and if no transition ends (a hidden tab), hidden all the same
     cue("window-close");
@@ -1908,7 +1909,7 @@ const SHELLS = {
         const wasPlaying = !audio.ended && audio.currentTime > 0;
         setDeck({ armTo: "rest", playing: false });
         cue("arm-home");
-        if (!REDUCED && wasPlaying) await wait(ARM_SWING_MS);
+        if (wasPlaying) await wait(ARM_SWING_MS);
         if (over()) return;
         loaded = false;
         leaving = returnRecord(at);
@@ -1923,10 +1924,10 @@ const SHELLS = {
       const [, flier] = await Promise.all([leaving?.then(() => !over() && setDeck({ label: COVERS[i] || null })) ?? setDeck({ label: COVERS[i] || null }), takeRecord(i)]);
       if (over()) return flier?.remove();
       // it arrives over the post, then is let down it; the page's record goes once the deck's is under it
-      setDeck({ on: true, turn: 0, drop: REDUCED ? 0 : DECK_LIFT, dropTo: 0 });
+      setDeck({ on: true, turn: 0, drop: DECK_LIFT, dropTo: 0 });
       handOver(flier);
       cue("record-drop");
-      if (!REDUCED) await wait(DROP_MS + 100);
+      await wait(DROP_MS + 100);
       if (over()) return;
       loaded = true;
       wordsIn();
@@ -1944,7 +1945,7 @@ const SHELLS = {
       setDeck({ playing: true, armTo: "play" });
       cue("motor-on");
       cue("arm-over");
-      if (!REDUCED) await wait(ARM_SWING_MS + 260);
+      await wait(ARM_SWING_MS + 260);
       if (over()) return;
       busy = false;
       if (next !== null && next !== at) {
@@ -1975,6 +1976,8 @@ const SHELLS = {
        Returns the page's record, for pick() to take away once the deck's is on. */
     async function takeRecord(i) {
       const s = sleeveOf(i);
+      // its flight over to the deck is a swoop across the screen, which Reduce Motion still calms: the deck's record
+      // is simply let down the post (src/studio.mjs REDUCE MOTION IS FOR THE BIG SWOOPS)
       if (REDUCED || !s || !deckOnScreen(DECK_LIFT, true)) return null;
       const from = s.getBoundingClientRect(),
         inset = from.width * 0.03,
@@ -2057,7 +2060,7 @@ const SHELLS = {
       mark();
       setDeck({ playing: false, fadeTo: 0 });
       cue("record-fade");
-      if (!REDUCED) await wait(FADE_MS);
+      await wait(FADE_MS);
       setDeck({ on: false }); // gone, even on a slow frame rate, before the next label goes on
       returning.delete(i);
       mark();
@@ -2079,7 +2082,7 @@ const SHELLS = {
       const g0 = gen;
       const tick = () => {
         if (g0 !== gen && !loaded) return;
-        wordsA = REDUCED ? 1 : Math.min(1, (performance.now() - wordsFrom) / WORDS_IN_MS);
+        wordsA = Math.min(1, (performance.now() - wordsFrom) / WORDS_IN_MS);
         paint();
         if (wordsA < 1) requestAnimationFrame(tick);
       };
@@ -2302,7 +2305,8 @@ function logoStrip() {
    smaller, as a carousel: "intead of a separate sync page, i think you're
      right... make them smaller to fit under the bio, maybe as a carousel?" (Carl, 3 Nov 2026). Their own page (the
      drum's, then nothing's once the bio took the drum) is gone. The row is drawn twice
-     so it runs on without a seam; held still and wrapped for a visitor who asks for less motion. */
+     so it runs on without a seam, whatever the Reduce Motion setting says (src/studio.mjs REDUCE MOTION IS FOR THE BIG
+     SWOOPS). */
   // with no title of their own: "I don't need the cool sync things text, that's unnecessary now" (Carl, 3 Nov 2026)
   const strip = el("div", "logo-strip"),
     run = el("div", "logo-run");
@@ -2504,16 +2508,15 @@ function contactForm() {
 
 /* A BOX DRAWN AS HOMEGROWN DRAWS ONE (src/components/Wobble.tsx and app.css .wobble, copied): its line is Homegrown's
    wobblePath round the box, 2px, wandering 0.7px, its corner an eighth of its height up to 12 (round: half), still on
-   its middle drawing; `live` boils it through three drawings shown 0,1,2,1 every 130 ms, the middle one held under
-   reduced motion. Homegrown boils the action, not the card ("ON HOMEGROWN'S QUEUE PAGES THE ACTION BUTTON BOILS, NOT
+   its middle drawing; `live` boils it through three drawings shown 0,1,2,1 every 130 ms, under reduced motion too
+   (src/studio.mjs REDUCE MOTION IS FOR THE BIG SWOOPS). Homegrown boils the action, not the card ("ON HOMEGROWN'S QUEUE PAGES THE ACTION BUTTON BOILS, NOT
    THE CARD", Wobble.tsx), so a window is still and its one action boils. Fill and line are the host's --fill and --line. */
 let boxSeed = 0;
 const boilers = new Set();
 let boilAt = 1;
-const stillMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function boilTick(now) {
   requestAnimationFrame(boilTick);
-  const f = stillMotion ? 1 : BOIL_ORDER[Math.floor(now / BOIL_MS) % 4];
+  const f = BOIL_ORDER[Math.floor(now / BOIL_MS) % 4];
   if (f === boilAt) return;
   boilAt = f;
   for (const paint of boilers) paint();
@@ -2557,18 +2560,17 @@ export function drawBox(host, { live = false, round = false, front = false, corn
 }
 
 /* A BOILED EDGE round a box: four wobbled lines (the apps' own wobbleLine), three drawings of them shown
-   0,1,2,1 every 130 ms, the middle one held under reduced motion. `own`: an SVG that draws its own lines
+   0,1,2,1 every 130 ms, under reduced motion too. `own`: an SVG that draws its own lines
    (the turn-your-phone card). */
 function boilEdge(svg, box, own = false) {
   if (!svg) return;
   if (own) {
     // a drawing that carries its own lines (the turn-your-phone card): its three drawings are the same
     // lines nudged, shown in the boil's order
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let f = -1;
     const go = (now) => {
       requestAnimationFrame(go);
-      const k = still ? 1 : BOIL_ORDER[Math.floor(now / BOIL_MS) % 4];
+      const k = BOIL_ORDER[Math.floor(now / BOIL_MS) % 4];
       if (k === f) return;
       f = k;
       for (const [i, p] of [...svg.querySelectorAll("[data-boil]")].entries())
@@ -2577,7 +2579,6 @@ function boilEdge(svg, box, own = false) {
     requestAnimationFrame(go);
     return;
   }
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let f = -1,
     w = 0,
     h = 0;
@@ -2611,7 +2612,7 @@ function boilEdge(svg, box, own = false) {
   const go = (now) => {
     requestAnimationFrame(go);
     if (box.hidden) return;
-    const k = still ? 1 : BOIL_ORDER[Math.floor(now / BOIL_MS) % 4],
+    const k = BOIL_ORDER[Math.floor(now / BOIL_MS) % 4],
       W = box.offsetWidth,
       H = box.offsetHeight;
     if (k === f && W === w && H === h) return;

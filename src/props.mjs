@@ -1642,7 +1642,7 @@ function keyPiece(k) {
   g.userData.piece = { top, under };
   return g;
 }
-function stepKeys(dt, reduced) {
+function stepKeys(dt) {
   let moved = false;
   for (const k of Object.values(KEYS)) {
     if (k.held > 0 && k.held !== Infinity && k.press >= 0.999) {
@@ -1651,7 +1651,7 @@ function stepKeys(dt, reduced) {
     }
     if (k.press !== k.to) {
       const sp = dt / (k.to ? 60 : 160); // quick down, a softer spring back
-      k.press = reduced ? k.to : k.to > k.press ? Math.min(1, k.press + sp) : Math.max(0, k.press - sp);
+      k.press = k.to > k.press ? Math.min(1, k.press + sp) : Math.max(0, k.press - sp);
       moved = true;
     }
   }
@@ -1900,39 +1900,39 @@ function showDeck(mesh) {
   // a CSS turn on a page seen from above is the other way round about the room's up
   d.arm.rotation.y = (-DECKSTATE.arm * Math.PI) / 180;
 }
-function stepDeck(now, reduced) {
+function stepDeck(now) {
   const dt = DECKSTATE.last ? Math.min(100, now - DECKSTATE.last) : 0;
   DECKSTATE.last = now;
-  const keysMoved = stepKeys(dt, reduced);
+  const keysMoved = stepKeys(dt);
   const want = DECKSTATE.armTo === "play" ? DECK_AT.start + (DECK_AT.end - DECK_AT.start) * DECKSTATE.k : DECK_AT.rest;
   let moved = false;
   if (Math.abs(want - DECKSTATE.arm) > 0.01) {
     // the arm swings over in about ARM_SWING_MS, and creeps in with the song
-    DECKSTATE.arm = reduced ? want : DECKSTATE.arm + (want - DECKSTATE.arm) * (1 - Math.exp(-dt / 260));
+    DECKSTATE.arm = DECKSTATE.arm + (want - DECKSTATE.arm) * (1 - Math.exp(-dt / 260));
     moved = true;
   }
   // the record up or down the post, on an ease
   if (DECKSTATE.drop !== DECKSTATE.dropTo) {
     const left = DECKSTATE.dropTo - DECKSTATE.drop,
       stepD = (DECK_LIFT * dt) / DROP_MS;
-    DECKSTATE.drop = reduced || Math.abs(left) <= stepD ? DECKSTATE.dropTo : DECKSTATE.drop + Math.sign(left) * Math.max(stepD * Math.min(1, Math.abs(left) / (DECK_LIFT * 0.35)), stepD * 0.15);
+    DECKSTATE.drop = Math.abs(left) <= stepD ? DECKSTATE.dropTo : DECKSTATE.drop + Math.sign(left) * Math.max(stepD * Math.min(1, Math.abs(left) / (DECK_LIFT * 0.35)), stepD * 0.15);
     moved = true;
   }
   // the record fading away (A RECORD FADES AWAY)
   const fadeTo = DECKSTATE.fadeTo ?? 1;
   if (RECORD_FADE.value !== fadeTo) {
     const st = dt / FADE_MS;
-    RECORD_FADE.value = reduced || Math.abs(fadeTo - RECORD_FADE.value) <= st ? fadeTo : RECORD_FADE.value + Math.sign(fadeTo - RECORD_FADE.value) * st;
+    RECORD_FADE.value = Math.abs(fadeTo - RECORD_FADE.value) <= st ? fadeTo : RECORD_FADE.value + Math.sign(fadeTo - RECORD_FADE.value) * st;
     if (RECORD_FADE.value === 0) DECKSTATE.on = false;
     moved = true;
   }
   // the motor: up to speed in 1.1 s, down in 0.7 (the kit's _rampSpin)
   const to = DECKSTATE.on && DECKSTATE.playing ? 1 : 0;
   if (DECKSTATE.speed !== to) {
-    DECKSTATE.speed = reduced ? to : to > DECKSTATE.speed ? Math.min(1, DECKSTATE.speed + dt / 1100) : Math.max(0, DECKSTATE.speed - dt / 700);
+    DECKSTATE.speed = to > DECKSTATE.speed ? Math.min(1, DECKSTATE.speed + dt / 1100) : Math.max(0, DECKSTATE.speed - dt / 700);
     moved = true;
   }
-  if (DECKSTATE.speed > 0 && !reduced) {
+  if (DECKSTATE.speed > 0) {
     DECKSTATE.turn += (dt / 1000) * ((100 / 3 / 60) * Math.PI * 2) * DECKSTATE.speed;
     moved = true;
   }
@@ -2032,11 +2032,11 @@ function showLid(mesh) {
   // the panel slides once the top is clear, all the way over the left one
   l.slider.position.x = -0.5 * easeInOutCubic(clamp01((LID.k - 0.4) / 0.6));
 }
-function stepLid(now, reduced) {
+function stepLid(now) {
   const dt = LID.last ? now - LID.last : 0;
   LID.last = now;
   if (LID.k === LID.to) return false;
-  const step = reduced ? 1 : dt / LID_MS;
+  const step = dt / LID_MS;
   const was = LID.k;
   LID.k = LID.to > LID.k ? Math.min(LID.to, LID.k + step) : Math.max(LID.to, LID.k - step);
   // the sounds' moments (src/cues.mjs): each thing leaving the top, and the panel starting to slide open or shut
@@ -2170,7 +2170,8 @@ const ML_MS = 1600;
    its mustard (246,204,96) to nothing, added onto what is under it; each blinks fully off and on at its own pace and
    phase (FLIES.speed 61: 2.2 x 0.61 a second, times its own 0.7 to 1.3), and grows from half its size as it lights
    (FLY_GROW_FROM 0.5). Smaller here, and fainter: "subtle". Under reduced motion they hold still and fully lit, as the
-   garden's do. */
+   garden's do: a blinking light is a flash, which the setting still calms (src/studio.mjs REDUCE MOTION IS FOR THE BIG
+   SWOOPS). */
 const ML_FRAG = `uniform vec2 pts[${Object.keys(COUNTRIES).length}]; uniform float k; uniform float aspect; uniform float t; varying vec2 vUv;
 float h(float n) { return fract(sin(n * 91.7) * 43758.5); }
 void main() {
@@ -2219,12 +2220,13 @@ export function setMapLights(on) {
   if (to === ML.to) return;
   Object.assign(ML, { to, from: ML.k, at: performance.now() });
 }
-function stepMapLights(now, reduced) {
+function stepMapLights(now, calm) {
   if (!ML.mesh) return false;
-  // blinking: a new frame whenever they are out
-  ML.mesh.material.uniforms.t.value = reduced ? -1 : now / 1000;
-  if (ML.k === ML.to) return ML.k > 0 && !reduced;
-  const t = reduced ? 1 : Math.min(1, (now - ML.at) / (ML.to ? ML_MS : ML_MS / 2));
+  // blinking: a new frame whenever they are out; held lit for Reduce Motion, a blinking light being a flash
+  // (src/studio.mjs REDUCE MOTION IS FOR THE BIG SWOOPS), while their spread west to east plays whatever the setting
+  ML.mesh.material.uniforms.t.value = calm ? -1 : now / 1000;
+  if (ML.k === ML.to) return ML.k > 0 && !calm;
+  const t = Math.min(1, (now - ML.at) / (ML.to ? ML_MS : ML_MS / 2));
   ML.k = ML.from + (ML.to - ML.from) * t;
   ML.mesh.material.uniforms.k.value = ML.k;
   ML.mesh.visible = ML.k > 0;
@@ -2486,31 +2488,33 @@ export function setHoverWords(text, key = null) {
   } else HW.to = 0;
   bitsChanged = true;
 }
-function stepSign(S, dt, reduced) {
+function stepSign(S, dt) {
   if (!S.mesh || S.k === S.to) return false;
   const st = dt / 220;
-  S.k = reduced || Math.abs(S.to - S.k) <= st ? S.to : S.k + Math.sign(S.to - S.k) * st;
+  S.k = Math.abs(S.to - S.k) <= st ? S.to : S.k + Math.sign(S.to - S.k) * st;
   S.mesh.material.uniforms.k.value = S.k;
   S.mesh.visible = S.k > 0;
   return true;
 }
-function stepHoverWords(dt, reduced) {
-  let moved = stepSign(HW, dt, reduced);
-  for (const S of SIGNS.values()) if (stepSign(S, dt, reduced)) moved = true;
+function stepHoverWords(dt) {
+  let moved = stepSign(HW, dt);
+  for (const S of SIGNS.values()) if (stepSign(S, dt)) moved = true;
   return moved;
 }
-export function tickProps(now, reduced) {
+/** `calmLights`: the screen asks for less motion, which here holds the map's blinking lights still and nothing else
+    (src/studio.mjs REDUCE MOTION IS FOR THE BIG SWOOPS). */
+export function tickProps(now, calmLights) {
   // each steps every frame: with them joined by ||, a moving turntable kept the lid from stepping, so it stood still,
   // then caught up in one frame and snapped shut (the animation sweep, 2 Nov 2026)
-  const deckMoved = stepDeck(now, reduced),
-    lidMoved = stepLid(now, reduced);
-  const hwMoved = stepHoverWords(HW.last ? Math.min(100, now - HW.last) : 16, reduced);
+  const deckMoved = stepDeck(now),
+    lidMoved = stepLid(now);
+  const hwMoved = stepHoverWords(HW.last ? Math.min(100, now - HW.last) : 16);
   HW.last = now;
-  let changed = deckMoved || lidMoved || bitsChanged || stepMapLights(now, reduced) || hwMoved;
+  let changed = deckMoved || lidMoved || bitsChanged || stepMapLights(now, calmLights) || hwMoved;
   bitsChanged = false;
   for (const mesh of all) {
     const u = mesh.userData;
-    if (!u.blinkTex || reduced || !mesh.material.uniforms.map.value) continue;
+    if (!u.blinkTex || !mesh.material.uniforms.map.value) continue;
     u.openTex ||= mesh.material.uniforms.map.value;
     u.nextBlink ??= now + 2000 + Math.random() * 4000;
     const shut = now >= u.nextBlink && now < u.nextBlink + BLINK_MS;
@@ -2535,7 +2539,7 @@ export function tickProps(now, reduced) {
     for (const bit of mesh.userData.bits || []) {
       const b = bit.userData.bit;
       if (b.frames) {
-        const f = reduced ? 0 : Math.floor((now / 1000) * b.fps) % b.frames.length;
+        const f = Math.floor((now / 1000) * b.fps) % b.frames.length;
         if (f !== bit.userData.shown && bit.userData.frames[f]) {
           bit.material.uniforms.map.value = bit.userData.frames[f];
           bit.userData.shown = f;
