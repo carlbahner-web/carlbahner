@@ -87,11 +87,6 @@
           transform: rotate(1turn);
         }
       }
-      @media (prefers-reduced-motion: reduce) {
-        #loading img {
-          animation: none;
-        }
-      }
       body.loaded #loading {
         opacity: 0;
         visibility: hidden;
@@ -555,21 +550,11 @@
           margin-top: calc(44px * max(1, 1 / var(--k, 1)) - 8px);
         }
       }
+      /* REDUCE MOTION IS FOR THE BIG SWOOPS (src/studio.mjs): "Ignore it everywhere except the big swoops" (Carl, 14 Dec
+         2026). The camera's flight is a quick fade of the room for it (src/nav.mjs fly); a card still slides in. */
       @media (prefers-reduced-motion: reduce) {
-        #win,
         #room {
           transition-duration: 0.12s;
-        }
-        #win.sheet {
-          transform: none;
-          opacity: 0;
-        }
-        #win.sheet.in {
-          opacity: 1;
-        }
-        .upright #win.sheet {
-          transform: none;
-          transition: opacity 0.12s;
         }
       }
       #win .close {
@@ -744,11 +729,6 @@
       }
       #letter-blur.in {
         opacity: 1;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #letter-blur {
-          transition: none;
-        }
       }
       body:not(.upright) .letter.wide {
         width: 40em;
@@ -1012,20 +992,6 @@
       @keyframes logos-run {
         to {
           transform: translateX(-50%);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .logo-strip {
-          mask-image: none;
-        }
-        .logo-run {
-          animation: none;
-          width: auto;
-          flex-wrap: wrap;
-          gap: 18px 0;
-        }
-        .logo-run img[aria-hidden] {
-          display: none;
         }
       }
       /* the logos on the drum's page: a grid, each sized to its own shape, never stretched */
@@ -1566,12 +1532,6 @@
         }
         55%,
         100% {
-          transform: rotate(-90deg);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #turn .phone {
-          animation: none;
           transform: rotate(-90deg);
         }
       }

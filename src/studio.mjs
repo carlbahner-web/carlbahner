@@ -8,8 +8,8 @@
      control" (Carl, 30 Sept 2026, garden/src/template.html PAPER_FAR_W). The arrow keys move.
    - THE CAMERA eases at the garden's 3.2 a second (1 - e^(-3.2 dt)), with the garden's 26 degree
      lens (PAPER_FOV), and jumps rather than travels under reduced motion.
-   - THE BOIL is the garden's clock: the edges' three wobbles shown 0,1,2,1 every 130 ms, the
-     middle one held under reduced motion.
+   - THE BOIL is the garden's clock: the edges' three wobbles shown 0,1,2,1 every 130 ms, under
+     reduced motion too (REDUCE MOTION IS FOR THE BIG SWOOPS).
 
    Laptop only for now (Carl, 5 Oct 2026: "dont do phone yet"). */
 import { view, fitStage, upright } from "./stage.mjs";
@@ -41,6 +41,10 @@ import { editWords } from "./wordtune.mjs";
 import { startSound } from "./sound.mjs";
 import { showLetter, letterWaiting, letterUp, letterKeeps } from "./letter.mjs";
 
+/* REDUCE MOTION IS FOR THE BIG SWOOPS: "Ignore it everywhere except the big swoops" (Carl, 14 Dec 2026). The screen's
+   Reduce Motion setting calms only the camera's moves across the room (the flyover, a flight in and back, THE LEAN, the
+   edges' peek, the glide, a view's blend), the record flying from its sleeve to the deck, and the map's blinking
+   lights. Everything else plays as it does with the setting off: the boil, the dog, the deck, the cards, the letter. */
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FOV = 26;
 const STOPS = { near: 6.5, close: 11.2, far: 18 }; // what each zoom frames, as a distance from the corner in metres
@@ -1160,7 +1164,7 @@ function lampWaits() {
 const NEARLY_HOME = 0.84;
 /* THE WELCOME LETTER COMES ONCE THE ROOM IS STILL (src/letter.mjs): when the flyover has landed, or at once where there
    is none (less motion asked for), and the wall words' first showing counts from when its button has put it away. */
-const landed = () => (letterWaiting() ? showLetter({ still: REDUCED, then: () => (nav.introFrom(), (dirty = true)) }) : nav.introFrom());
+const landed = () => (letterWaiting() ? showLetter({ then: () => (nav.introFrom(), (dirty = true)) }) : nav.introFrom());
 function startOpening() {
   if (!OPENING.k) return landed();
   if (OPEN_KIND === "above") lampWaits(), (LAMP_FADE.value = 0);
@@ -1808,14 +1812,14 @@ function tick(now) {
      up" (Carl's brief, 10 Dec 2026), so the room's lines stop boiling on the drawing they are on, and the clock's hands,
      the snow globe's flag and the dog's blink wait, until the button has folded it away. */
   const held = letterUp();
-  const f = held && shown >= 0 ? shown : REDUCED ? 1 : BOIL_ORDER[Math.floor(now / BOIL_MS) % 4];
+  const f = held && shown >= 0 ? shown : BOIL_ORDER[Math.floor(now / BOIL_MS) % 4];
   if (f !== shown) {
     boilPhases(f);
     shared.boil.value = f;
     shown = f;
     dirty = true;
   }
-  if (!held && tickProps(now, REDUCED)) dirty = true; // the snow globe's flag and the clock's hands
+  if (!held && tickProps(now, REDUCED)) dirty = true; // the snow globe's flag and the clock's hands (REDUCED: the map's lights alone)
   if (stepLean(now)) dirty = moving = true; // THE LEAN
   if (stepOpening(now)) dirty = moving = true; // THE OPENING FLYOVER
   if (stepViews(now, REDUCED)) dirty = true; // EACH VIEW ITS OWN PLACING
