@@ -72,8 +72,8 @@ Traced from `brief/photos/03-full-set-camera-view.jpeg`. Each piece's code comme
   CONTACT; the eye painting, YOU + ME (the co-producer words and his way of working, below); the snow globe, StudioLand, StudioLand MGMT
   and HOMEGROWN; Buzz, BUZZ'S WILD RIDE. The frame, gong, mug and book open nothing.
 - **The words on the walls** (`WORD_AT` in `src/props.mjs`, laid out in his word editor): LISTEN, QUOTES, CONTACT and
-  STUDIOLAND under the map, ABOUT and YOU / + / ME down the arch. Quiet (18%) on a laptop until hovered, full on a touch
-  screen; a word opens its page as its thing does; each page is one zone round its thing and its word.
+  STUDIOLAND under the map, ABOUT and YOU / + / ME down the arch. Quiet (18%) on a laptop until hovered (or reached by the
+  keyboard, since 19 Dec 2026), full on a touch screen; a word opens its page as its thing does; each page is one zone round its thing and its word.
 - **Opening a thing**: it boils (whole while nothing is open, outlines only while one is), lights up under the mouse,
   the camera flies in over 1.8 s, the card slides in down the side. Closing flies back. A click in the room with a card
   open closes it. A card's HOLY MOLY button makes Contact a step of its own for Back; the X and Escape close to the room.

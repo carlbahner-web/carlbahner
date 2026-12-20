@@ -929,7 +929,10 @@ export function startNav(v) {
     // 2026); nor does anything breathe under it, its button being the one thing that moves (src/letter.mjs)
     const lettered = !!v.lettered?.();
     const up = !open && (!flight || flight.soft || holding) && !lettered;
-    showAll(!up ? 0 : TOUCH || window.WORDS_EDITOR || (!introDone && now < introUntil) ? 1 : QUIET, up && hovered ? keyOfThing(hovered) : null);
+    /* THE KEYBOARD LIGHTS THE WORD TOO (the accessibility round, 19 Dec 2026): the thing with the keyboard's focus ring
+       brings its word up full, as the mouse over it does; QUIET UNTIL HOVERED stays as it was for the mouse */
+    const lit = hovered || (focused?.key?.matches(":focus-visible") ? focused : null);
+    showAll(!up ? 0 : TOUCH || window.WORDS_EDITOR || (!introDone && now < introUntil) ? 1 : QUIET, up && lit ? keyOfThing(lit) : null);
     const pulsing = TOUCH && !open && !flight && !lettered;
     const breath = pulsing ? PULSE_PEAK * (0.5 - 0.5 * Math.cos((2 * Math.PI * Math.max(0, now - pulseFrom)) / PULSE_MS)) : 0;
     for (const t of things) {
@@ -1139,6 +1142,17 @@ export function startNav(v) {
     win.hidden = veil.hidden = false;
     cue("window-open");
     requestAnimationFrame(() => (win.classList.add("in"), roomForNow()));
+    /* ITS NAME FOR A SCREEN READER (the accessibility round, 19 Dec 2026): the card is named by its title, or by its
+       wall word when it has none */
+    const title = body.querySelector("h2");
+    if (title) {
+      title.id ||= "win-title";
+      win.setAttribute("aria-labelledby", title.id);
+      win.removeAttribute("aria-label");
+    } else {
+      win.removeAttribute("aria-labelledby");
+      win.setAttribute("aria-label", wordsOf(t) || t.name);
+    }
     // the keyboard lands in the window; the focus ring shows only if it came by the keyboard
     win.querySelector(".close").focus({ preventScroll: true });
   }
@@ -1332,10 +1346,12 @@ export function startNav(v) {
     b.addEventListener("focus", () => {
       focused = t;
       if (!open && !flight) glideTo(t);
+      if (!hovered && b.matches(":focus-visible")) sayFor(t); // its word, as a hover gives it (THE KEYBOARD LIGHTS THE WORD TOO)
       v.dirty();
     });
     b.addEventListener("blur", () => {
       if (focused === t) focused = null;
+      if (!hovered) sayFor(null);
       v.dirty();
     });
     b.addEventListener("click", () => openThing(t));
@@ -1404,7 +1420,7 @@ export function startNav(v) {
      because the user will see the bottom of the drum during the flyover and that signals that there is something on that
      side (and swipe-worthy)" (Carl, 9 Nov 2026). */
   // for the tests: where a thing's middle is on screen, -1..1
-  window.__nav = { glow: () => things.filter((t) => t.hot > 0.05).map((t) => t.id + " " + t.hot.toFixed(2)), busy: () => busy(), ids: Object.fromEntries(things.map((t) => [t.id, t.hash ?? t.id])), at: (x, y) => thingAt(x, y)?.hash ?? thingAt(x, y)?.id ?? null, word: (x, y) => wordThingAt(x, y)?.hash ?? null, zone: (x, y) => zoneAt(x, y)?.hash ?? null, where: (id) => onScreen(pose(cam.yaw, cam.pitch, cam.fov), corners(things.find((t) => t.id === id).mesh)[4]), frame: (id, box) => frame(things.find((t) => t.id === id), box || room()), room, egg: (x, y) => eggAt(x, y), deck: () => deckState(), player: () => PLAYER };
+  window.__nav = { glow: () => things.filter((t) => t.hot > 0.05).map((t) => t.id + " " + t.hot.toFixed(2)), busy: () => busy(), ids: Object.fromEntries(things.map((t) => [t.id, t.hash ?? t.id])), at: (x, y) => thingAt(x, y)?.hash ?? thingAt(x, y)?.id ?? null, word: (x, y) => wordThingAt(x, y)?.hash ?? null, zone: (x, y) => zoneAt(x, y)?.hash ?? null, where: (id) => onScreen(pose(cam.yaw, cam.pitch, cam.fov), corners(things.find((t) => t.id === id).mesh)[4]), frame: (id, box) => frame(things.find((t) => t.id === id), box || room()), room, egg: (x, y) => eggAt(x, y), deck: () => deckState(), player: () => PLAYER, words: () => ({ level: shownAt, hot: shownHot }) };
   /* THE WINDOW RESIZED with a page open: the thing is framed again for the new shape, at once. It kept the camera it
      flew to, so the thing drifted off the middle of the room beside the card, and half off a tall window: "if i resize
      the then the focus point of the room is no longer in teh center of the viewing area" (Carl, 2 Nov 2026). */
