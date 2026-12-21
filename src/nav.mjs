@@ -254,7 +254,7 @@ export const WORDS = {
   "wild-ride": {
     title: "Buzz’s Wild Ride",
     text: ["Buzz lives in HOMEGROWN, the app I built for producers and engineers. When he’s not helping people with their outreach, he’s riding this coaster with no brakes and WAY too much coffee."],
-    link: { words: "LET’S RIDE", href: "https://buzzs-wild-ride.netlify.app/" },
+    link: { words: "LET’S RIDE", href: "https://buzzs-wild-ride.netlify.app/buzz/" },
   },
   contact: {
     // "CONTACT (and then use the hey carl line as a subheadline)" (Carl, 3 Nov 2026)

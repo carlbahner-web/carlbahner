@@ -543,7 +543,7 @@ export const PROPS = [
     ceiling: true,
     out: 0.03,
     along: 3.0,
-    egg: "https://buzzs-wild-ride.netlify.app/",
+    egg: "https://buzzs-wild-ride.netlify.app/buzz/",
   },
   /* THE BASS DRUM (Carl's drawing, sent 5 Oct 2026: "Can this go along the right wall?"). Cut by
      tools/cut_art.py. It stands on the floor by the cream wall where the marching machine leaned, as the
