@@ -36,7 +36,8 @@ the code uses (THE LEAN, ONE SMOOTH MOVE, THE HOME STRETCH...) find it there and
   nothing else: his drawings' sources (`art/`), the brief's photos (`brief/`), the tools and the tests are never published.
 - Serve the folder with anything static. `node tests/render.mjs` renders a laptop window and fails on a page error;
   `node tests/nav.mjs` walks the way round the site; `node tests/holes*.mjs` recreate every hole a Godzilla round found
-  and fail if one comes back; `node tests/sizes.mjs` fails on a fourth text size on a card; `node tests/clickmap.mjs`
+  and fail if one comes back; `node tests/drag.mjs` drags the room with a scripted hand and fails if a glitch comes back (seconds);
+  `node tests/sizes.mjs` fails on a fourth text size on a card; `node tests/clickmap.mjs`
   colours the room by the page a click opens; `node tests/film.mjs` films options for a quiz; `node tests/lamp.mjs`
   looks at the lamp from everywhere (about 40 minutes). `NAVIGATION.md` says how they keep time.
 - Headless software WebGL draws about a frame a second. Wait for `body.loaded`, give it minutes, freeze `Date` when the
@@ -61,6 +62,12 @@ Traced from `brief/photos/03-full-set-camera-view.jpeg`. Each piece's code comme
 - **The camera** stands still at eye height on the room's diagonal and turns its head (Sway); his limits are places in
   the room at the screen's edges (`LIMITS`); the edges lean the view a few degrees under a resting mouse. It leaves its
   spot once: over the console for the player (THE LEAN).
+- **Dragging** (THE HAND in `src/studio.mjs`, 29 Dec 2026: "there's some glitchy stuff happening when dragging... as smooth
+  as possible?"): a press, move or lift only says where the hand is, and each frame turns the view once by how far it went.
+  The wall stays under the mouse; letting go coasts at the hand's own speed, Reduce Motion or not; his limits slow it and
+  give a little, never as far as the edges' lean, and ease back; a drag let go at an edge stays put until the mouse has been
+  off the edges; a swipe as a card closes turns the flight home. Sharpness drops only while the room moves, in one step
+  the machine is remembered by.
 - **The opening flyover** (B, for everyone): close on the rug, his name square, up and over in one even curve, down into
   the room; the chair and drum lean back while it's overhead; the lamp fades in as it lands. None under a link straight
   to a page, none for reduced motion.

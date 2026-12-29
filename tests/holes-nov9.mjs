@@ -113,6 +113,13 @@ if (!only || only === "short") {
     await p.goto(url);
     await loaded(p);
     await open(p, "contact");
+    // measured where the card lands: a slow frame can leave it still sliding in
+    await p.waitForFunction(() => {
+      const r = document.querySelector("#win").getBoundingClientRect().right,
+        same = r === window.__right;
+      window.__right = r;
+      return same;
+    }, null, { polling: 1500, timeout: 60000 });
     const m = await p.evaluate(() => {
       const label = document.querySelector("#win .form label > span").getBoundingClientRect();
       const x = document.querySelector("#win .close").getBoundingClientRect();
