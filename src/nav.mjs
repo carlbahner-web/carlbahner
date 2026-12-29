@@ -124,7 +124,10 @@ export const WORDS = {
        Life"'. */
     /* every part an -ing word, as Cheerleader's is: "Can we make my roles consistently verbs?", then, offered past tenses
        ("Co-produced, mixed and mastered"): "Active verbs like drumming" (Carl, 9 Nov 2026) */
-    tracks: ['Smallpools "Fake A Happy Face!" (GGFO remix) // Co-producing, mixing and mastering', 'Surname "Good Grief" // Co-producing and mixing', 'King Leer "The Garden" // Mixing and mastering', 'Honestly "Night Life" // Mixing and mastering', 'Saint Slumber "CRUSH!" // Co-producing, mixing and mastering', 'Cheerleader "The Sunshine of Your Youth" // Drumming and additional engineering'],
+    /* and what each song sounds like, in front, so someone who has never heard of the artist knows which one to play: the
+       descriptions he had before for Good Grief, The Garden and Night Life, and "catchy & medicated", "sexy and sad" and
+       "windows down indie" for the other three (Carl, 29 Dec 2026) */
+    tracks: ['catchy & medicated // Smallpools "Fake A Happy Face!" (GGFO remix) // Co-producing, mixing and mastering', 'fun-yet-sad indie pop // Surname "Good Grief" // Co-producing and mixing', 'introspective indie // King Leer "The Garden" // Mixing and mastering', 'ultra-catchy indie pop // Honestly "Night Life" // Mixing and mastering', 'sexy and sad // Saint Slumber "CRUSH!" // Co-producing, mixing and mastering', 'windows down indie // Cheerleader "The Sunshine of Your Youth" // Drumming and additional engineering'],
     more: "MORE SONGS ON SPOTIFY",
     // his playlist, sent 2 Nov 2026
     moreLink: "https://open.spotify.com/playlist/3Bt7j0jThvjdHSlVSRH6HK",

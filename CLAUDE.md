@@ -88,7 +88,8 @@ Traced from `brief/photos/03-full-set-camera-view.jpeg`. Each piece's code comme
   the red X; the one action boils. Laid out once at his laptop's size and scaled with the room, never rewrapping. A
   card's edge fades while there's more to scroll. A card is as tall as its words, with room for its last button's drawn
   line (28 Nov 2026).
-- **The player**: six songs in his order, two by two, his part on each as an -ing word; a tap puts the record on the deck
+- **The player**: six songs in his order, two by two, each with what it sounds like in front (29 Dec 2026) and his part
+  on it as an -ing word at the end; a tap puts the record on the deck
   in the console's well; the playing song's cover fades, its words keep their weight (28 Nov 2026). The song plays on
   after the card closes, with **NOW PLAYING** (back, play/pause, next, the song, ×) in the room's corner; opening the
   player again takes the song back. A song that doesn't load or stalls 6 s says so and tries again on a tap. Nothing
