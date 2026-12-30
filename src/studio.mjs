@@ -2,7 +2,7 @@
    (Carl, 5 Oct 2026, asked how he wanted to move round it: "like the garden").
 
    - DRAG moves you through the room, the drawing under the pointer staying under it, as dragging
-     the garden does.
+     the garden does (THE HAND).
    - THE WHEEL (or a trackpad pinch, or + and -) steps between three distances, near, close and
      far, and the camera travels there: the garden's zoom is "a toggle not a free variable
      control" (Carl, 30 Sept 2026, garden/src/template.html PAPER_FAR_W). The arrow keys move.
@@ -43,7 +43,7 @@ import { showLetter, letterWaiting, letterUp, letterKeeps } from "./letter.mjs";
 
 /* REDUCE MOTION IS FOR THE BIG SWOOPS: "Ignore it everywhere except the big swoops" (Carl, 14 Dec 2026). The screen's
    Reduce Motion setting calms only the camera's moves across the room (the flyover, a flight in and back, THE LEAN, the
-   edges' peek, the glide, a view's blend), the record flying from its sleeve to the deck, and the map's blinking
+   edges' peek, the keys' glide, a view's blend; a flick's coast is the visitor's own hand, and plays, since 29 Dec 2026), the record flying from its sleeve to the deck, and the map's blinking
    lights. Everything else plays as it does with the setting off: the boil, the dog, the deck, the cards, the letter. */
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FOV = 26;
@@ -1104,6 +1104,15 @@ function clamp() {
   cam.tyaw = y;
   cam.tpitch = p;
 }
+// a view brought within his limits, the camera left as it is
+function limited({ yaw, pitch, fov }) {
+  const was = [cam.tyaw, cam.tpitch, cam.tfov];
+  Object.assign(cam, { tyaw: yaw, tpitch: pitch, tfov: fov });
+  clamp();
+  const out = { yaw: cam.tyaw, pitch: cam.tpitch, fov: cam.tfov };
+  [cam.tyaw, cam.tpitch, cam.tfov] = was;
+  return out;
+}
 /* THE LEAN: the one time the camera leaves its spot. Carl, 2 Nov 2026, of the console's flight: "it feels like we
    should be able to see closer", then of the endings offered, "My gut says 3 or 4". From where the camera stands the
    console's top is seen almost edge-on, so no turn or zoom shows into its well; this walks the camera up and over to
@@ -1274,8 +1283,8 @@ function place() {
   let fov = lensAt(cam.fov, stand);
   // THE EDGES LEAN THE VIEW: pushed in, and turned and tilted by the room that frees, inside what the view already shows
   if ((peek.x || peek.y) && !aim) {
-    camera.rotateY((-peek.x * PEEK_H * Math.PI) / 180);
-    camera.rotateX((-peek.y * PEEK_V * Math.PI) / 180);
+    camera.rotateY(peek.x);
+    camera.rotateX(peek.y);
   }
   const close = OPENING.k > 0 && openingClose(fov),
     t = 1 - OPENING.k;
@@ -1445,6 +1454,7 @@ const nav = startNav({
   pose,
   onScreen,
   clamp,
+  limited,
   reduced: REDUCED,
   dirty: () => (dirty = true),
   lean,
@@ -1510,6 +1520,7 @@ window.__studio = { lean: LEAN, cam, START, props, shared, camera, aim: null, vi
 const LENS_MIN = 4,
   LENS_MAX = 80; // the most a pinch may do; the camera's limits (THE CAMERA'S LIMITS) narrow it
 const setLens = (f) => {
+  stopGlide(); // a glide under way stops where it is: the lens took the view to where it was going, a jump
   cam.tfov = Math.max(LENS_MIN, Math.min(LENS_MAX, f));
   clamp();
   cam.fov = cam.tfov;
@@ -1521,88 +1532,177 @@ const setLens = (f) => {
 let gestureFov = 0;
 cv.addEventListener("gesturestart", (e) => {
   e.preventDefault();
-  if (nav.busy()) return;
+  // a touch screen's pinch comes as two fingers (below); an iPhone sends this as well, and the two fought over the lens
+  if (nav.busy() || down.size) return void (gestureFov = 0);
   gestureFov = cam.fov;
 });
 cv.addEventListener("gesturechange", (e) => {
   e.preventDefault();
-  if (nav.busy() || !gestureFov) return;
+  if (nav.busy() || !gestureFov || down.size) return;
   setLens(gestureFov / e.scale);
 });
 cv.addEventListener("gestureend", (e) => e.preventDefault());
 
-// fingers and the mouse: one pointer down turns the view, two pinch it
+/* THE HAND: "there's some glitchy stuff happening when dragging - can you do a deep dive into making this as smooth as
+   possible?" (Carl, 29 Dec 2026). One pointer down turns the view, two pinch it, and until that day each press, move
+   and lift moved the camera itself, as it came. Measured frame by frame (tests/drag.mjs), what that did:
+   - the mouse's moves don't come evenly, two in one frame and three in the next, so the room lurched by nearly half;
+     and it followed at six tenths of the mouse and stopped dead on letting go;
+   - under Reduce Motion a flick's coast came all in one frame, a 100px jump as the finger lifted;
+   - a flick coasted sideways only, its up and down stopping short; and it went on under a finger set down to stop it;
+   - a swipe as a card closed did nothing until the camera was home;
+   - after a pinch the finger still down moved nothing; a right click stuck the room to the mouse.
+   So now a press only says where the hand is, and each frame moves the room once, by how far the hand went. */
 const down = new Map();
-const THUMB = 2;
+const THUMB = 2, // how far the view turns for a finger's pixel: "really slow" at 1 (A THUMB, 2 Nov 2026)
+  MOUSE = 1.65; // and for the mouse's: the wall stays under the pointer, Sway walking the camera as it turns (it was 1)
 /* A TAP IS NOT A GRAB: "sometimes I try to tap and it latches to my finger and grabs" (Carl, 9 Nov 2026). A finger turned
    the view from its first pixel of movement, at twice a mouse's rate, and a flick carried on when it lifted, so the small
    roll every fingertip makes as it presses turned the room under it, and once it rolled 8px the tap stopped counting as
    one. Now a finger has to move SLOP px before it turns anything, starting from there (no jump), and stays a tap until
-   then; a flick carries on only after a real drag. */
-const SLOP = 12;
-let fling = 0;
-let drag = null,
+   then; a flick carries on only after a real drag. A mouse has a smaller one, so a click never nudges the room. */
+const SLOP = 12,
+  MOUSE_SLOP = 3;
+/* WHERE THE HAND IS, EVENLY: each move is kept with the time it was made, and a frame asks where the hand was HAND_LAG
+   before it, between the two moves either side, so a frame with three moves and one with none turn the room alike. What
+   is left of a finger's shake is eased over HAND_EASE. */
+const HAND_LAG = 10, // ms
+  HAND_EASE = 16; // ms
+let hand = null, // { touch, live, path: [[t, x, y]], at: [x, y], v: [x, y] px a ms } while something is down
   pinch = null,
   press = null; // where and when the first finger or the mouse went down: a press that never drags is a tap
+const stamp = (e) => (Math.abs(e.timeStamp - performance.now()) < 1000 ? e.timeStamp : performance.now());
+const middle = () => {
+  const p = [...down.values()];
+  return [p.reduce((s, q) => s + q.x, 0) / p.length, p.reduce((s, q) => s + q.y, 0) / p.length];
+};
 const spread = () => {
   const [a, b] = [...down.values()];
   return Math.hypot(a.x - b.x, a.y - b.y) || 1;
 };
+// taken up from where it is: at the press, past the slop, and when a finger joins or lifts, so nothing ever jumps to it
+function holdHere(e, live) {
+  const at = middle();
+  hand = { touch: e.pointerType === "touch", live, path: [[stamp(e), ...at]], at, v: live && hand ? hand.v : [0, 0] };
+}
+function handAt(t) {
+  const P = hand.path;
+  while (P.length > 2 && P[1][0] <= t) P.shift();
+  const [a, b] = P;
+  if (!b || t <= a[0]) return [a[1], a[2]];
+  const k = Math.min(1, (t - a[0]) / Math.max(0.01, b[0] - a[0]));
+  return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+}
+/* Turns the view by a hand's move of dx, dy screen px. On the way home from a closed card it moves the flight itself, so
+   the camera goes on home from wherever the hand takes it (src/nav.mjs steer).
+   THE LIMITS GIVE A LITTLE: at his limits the room stopped as if it hit something. Now it slows from the speed it had,
+   less and less, never as far past them as the edges already lean it (THE EDGES LEAN THE VIEW), and eases back when it is
+   let go. And a lean the edges had given it stays put under a press, where it slid 120px back under a still
+   mouse, turning into the camera's own turn as the hand moves. */
+const LEAN_K = 0.6, // a lean moves the wall this much of the px the same turn asks for (Sway's walk takes the rest)
+  GIVE = 0.7; // how far a hand may go past his limits, a share of the edges' lean
+function turnBy(dx, dy, gain, dt) {
+  const k = perPx() * gain,
+    by = { x: dx * k, y: level ? 0 : dy * k };
+  if (nav.steer(by.x, by.y)) return;
+  const max = leanMax(),
+    want = {},
+    a = 1 - Math.exp(-dt / 0.25);
+  for (const [i, t] of [["x", "tyaw"], ["y", "tpitch"]]) {
+    let push = by[i];
+    if (push * peek[i] < 0) {
+      // back toward the room: the lean goes first, straight away
+      const use = Math.min(Math.abs(push) * LEAN_K, Math.abs(peek[i])) * Math.sign(push);
+      peek[i] += use;
+      push -= use / LEAN_K;
+    }
+    const over = peek[i] * a; // and what is left of it becomes the camera's own turn, as far as his limits let it
+    peek[i] -= over;
+    want[i] = { push, over, to: (cam[t] += push + over / LEAN_K) };
+  }
+  clamp();
+  for (const [i, t] of [["x", "tyaw"], ["y", "tpitch"]]) {
+    const { push, over, to } = want[i];
+    let left = to - cam[t]; // what his limits kept back
+    const back = Math.sign(over) * Math.min(Math.abs(over), Math.max(0, left * Math.sign(over)) * LEAN_K);
+    peek[i] += back;
+    left -= back / LEAN_K;
+    if (left * push > 0) peek[i] += Math.sign(push) * Math.min(Math.abs(left), Math.abs(push)) * LEAN_K * Math.max(0, 1 - Math.abs(peek[i]) / max[i]);
+  }
+  cam.yaw = cam.tyaw;
+  cam.pitch = cam.tpitch;
+}
+// each frame: the room moved by how far the hand has gone since the last
+function stepHand(now, dt) {
+  if (!hand?.live || !dt) return false;
+  const to = handAt(now - HAND_LAG),
+    a = 1 - Math.exp((-dt * 1000) / HAND_EASE),
+    d = [(to[0] - hand.at[0]) * a, (to[1] - hand.at[1]) * a];
+  hand.at = [hand.at[0] + d[0], hand.at[1] + d[1]];
+  // how fast the room is going under it, for the coast when it lets go
+  const b = 1 - Math.exp((-dt * 1000) / 30);
+  hand.v = hand.v.map((v, i) => v + (d[i] / (dt * 1000) - v) * b);
+  if (nav.busy() || Math.abs(d[0]) + Math.abs(d[1]) < 1e-3) return false;
+  turnBy(d[0], d[1], hand.touch ? THUMB : MOUSE, dt);
+  return true;
+}
+/* LETTING GO: the room goes on at the speed it had, both ways, and slows evenly to a stop, a finger's flick for longer
+   than the mouse's, which stopped dead. Where that would pass his limits it slows sooner, to stop at them. A hand that
+   was still when it let go leaves it still. */
+const COAST = { touch: 3.2, mouse: 7 }; // how quickly it slows, a second
+let coast = null; // { yaw, pitch: how quickly each slows; to: where it is going }
+function stopGlide() {
+  coast = null;
+  cam.tyaw = cam.yaw;
+  cam.tpitch = cam.pitch;
+}
+function letGo(h) {
+  if (nav.busy() || nav.steer(0, 0)) return;
+  const slow = COAST[h.touch ? "touch" : "mouse"],
+    k = perPx() * (h.touch ? THUMB : MOUSE) * 1000,
+    v = [peek.x ? 0 : h.v[0] * k, peek.y || level ? 0 : h.v[1] * k]; // radians a second; none into a limit already leaning
+  if (Math.hypot(...h.v) < 0.03) return;
+  cam.tyaw = cam.yaw + v[0] / slow;
+  cam.tpitch = cam.pitch + v[1] / slow;
+  clamp();
+  // so it leaves the hand at the hand's own speed however far it has to go
+  const rate = (go, v) => (v * go > 1e-9 ? Math.min(20, Math.max(slow, v / go)) : slow);
+  coast = { yaw: rate(cam.tyaw - cam.yaw, v[0]), pitch: rate(cam.tpitch - cam.pitch, v[1]), to: [cam.tyaw, cam.tpitch] };
+  dirty = true;
+}
 cv.addEventListener("pointerdown", (e) => {
   if (nav.busy() || window.PLACING_WORDS) return; // the word editor's drag of a word takes the pointer (src/wordtune.mjs)
+  // the main button alone: a right click's menu took the button's letting go, and the room stuck to the mouse
+  if (e.pointerType === "mouse" && e.button !== 0) return;
   down.set(e.pointerId, { x: e.clientX, y: e.clientY });
   press = down.size === 1 ? { x: e.clientX, y: e.clientY, at: performance.now(), far: 0 } : null;
   cv.setPointerCapture(e.pointerId);
-  if (down.size === 2) {
-    drag = null;
-    pinch = { d: spread(), fov: cam.fov };
-  } else if (down.size === 1) {
-    drag = { x: e.clientX, y: e.clientY };
-    cv.classList.add("grabbing");
-  }
+  if (!nav.steer(0, 0)) stopGlide(); // a hand set down on a coasting room stops it
+  pinch = down.size === 2 ? { d: spread(), fov: cam.fov } : null;
+  holdHere(e, down.size > 1);
+  cv.classList.add("grabbing");
 });
 cv.addEventListener("pointermove", (e) => {
   if (!down.has(e.pointerId)) {
     if (e.pointerType === "mouse") nav.hover(e.clientX - view().left, e.clientY - view().top);
     return;
   }
-  down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  // a button let go where the page never heard of it
+  if (e.pointerType === "mouse" && !(e.buttons & 1)) return end(e);
   if (press) press.far = Math.max(press.far, Math.hypot(e.clientX - press.x, e.clientY - press.y));
+  // every place it went since the last move the page was told of, for WHERE THE HAND IS, EVENLY
+  const all = e.getCoalescedEvents?.() || [];
+  for (const m of all.length ? all : [e]) {
+    down.set(e.pointerId, { x: m.clientX, y: m.clientY });
+    const last = hand.path[hand.path.length - 1][0];
+    hand.path.push([Math.max(last, stamp(m)), ...middle()]);
+  }
   if (nav.busy()) return;
-  if (pinch && down.size === 2) {
-    setLens((pinch.fov * pinch.d) / spread());
-    return;
+  if (pinch && down.size === 2) setLens((pinch.fov * pinch.d) / spread());
+  if (!hand.live && press && press.far >= (hand.touch ? SLOP : MOUSE_SLOP)) {
+    holdHere(e, true); // a drag from here: the roll before it turns nothing
+    cv.style.cursor = ""; // the closed hand, not the finger a thing under the mouse gave it
   }
-  if (!drag) return;
-  if (e.pointerType === "touch" && !drag.live) {
-    if (!press || press.far < SLOP) return; // still a tap
-    drag = { x: e.clientX, y: e.clientY, live: true }; // a drag from here: the roll before it turns nothing
-    return;
-  }
-  if (e.pointerType === "touch") {
-    /* A THUMB, 2 Nov 2026: "Moving/dragging with my thumb is really slow and kinda glitchy" (Carl). So a finger turns
-       the view THUMB times as far as the mouse, moves where the view is going rather than where it is (the frame eases
-       after it, so a phone's uneven touches don't jerk it), and a flick carries on a little when the finger lifts. */
-    const k = perPx() * THUMB,
-      now = performance.now(),
-      dx = (e.clientX - drag.x) * k;
-    cam.tyaw += dx;
-    cam.tpitch += (e.clientY - drag.y) * k;
-    const dt = Math.max(8, now - (drag.t || now - 16));
-    fling = fling * 0.6 + (dx / dt) * 0.4; // radians a millisecond, smoothed
-    drag = { x: e.clientX, y: e.clientY, t: now, live: true };
-    clamp();
-    dirty = true;
-    return;
-  }
-  const k = perPx();
-  cam.tyaw = cam.yaw + (e.clientX - drag.x) * k;
-  cam.tpitch = cam.pitch + (e.clientY - drag.y) * k;
-  drag = { x: e.clientX, y: e.clientY };
-  clamp();
-  cam.yaw = cam.tyaw;
-  cam.pitch = cam.tpitch;
-  dirty = true;
 });
 cv.addEventListener("pointerleave", () => nav.leave());
 /* THE EDGES TURN THE VIEW: "can we have the edges of the card pan/tilt? so you don't have to click and drag but you CAN
@@ -1618,16 +1718,27 @@ let edgeAt = null;
    page: anywhere in the band, on the border, or out in the margin up to EDGE_OUT past the card counts as the very edge,
    and only further out, or over a window, a button or the panel, lets go. */
 const EDGE_OUT = 80; // px past the card's edge that still count as its edge
-addEventListener("pointermove", (e) => {
-  if (e.pointerType !== "mouse" || e.buttons) return (edgeAt = null);
+/* A DRAG THAT ENDS AT AN EDGE STAYS WHERE IT WAS LEFT (29 Dec 2026): dragged to the right and let go near the right edge,
+   the room swung straight back the other way, the edge turning it. So after a drag the edges wait until the mouse has
+   been off them. */
+let edgesWait = false;
+const readEdge = (e) => {
+  edgeAt = edgeUnder(e);
+  if (edgeAt && !edgeOf(edgeAt.x) && !edgeOf(edgeAt.y)) edgesWait = false;
+  if (edgesWait) edgeAt = null;
+};
+const edgeUnder = (e) => {
+  if (e.pointerType !== "mouse" || e.buttons) return null;
   const b = view(),
     over = e.target === cv || e.target === document.body || e.target === document.documentElement || !!e.target.closest?.("#stage > .wob");
   const out = Math.max(b.left - e.clientX, e.clientX - b.left - b.width, b.top - e.clientY, e.clientY - b.top - b.height);
-  if (!over || out > EDGE_OUT) return (edgeAt = null);
+  if (!over || out > EDGE_OUT) return null;
   const c = (v) => Math.min(1, Math.max(0, v));
-  edgeAt = { x: c((e.clientX - b.left) / b.width), y: c((e.clientY - b.top) / b.height) };
-});
-document.documentElement.addEventListener("pointerleave", () => (edgeAt = null));
+  return { x: c((e.clientX - b.left) / b.width), y: c((e.clientY - b.top) / b.height) };
+};
+addEventListener("pointermove", readEdge);
+addEventListener("pointerup", readEdge); // a click at an edge keeps its lean, the mouse not having moved
+document.documentElement.addEventListener("pointerleave", (e) => ((edgeAt = null), e.buttons || (edgesWait = false)));
 const edgeOf = (v) => (v < EDGE ? -((1 - v / EDGE) ** 2) : v > 1 - EDGE ? ((v - (1 - EDGE)) / EDGE) ** 2 : 0);
 /* THE EDGES LEAN THE VIEW: "i feel like i've asked multiple times to have it pan/tilt when the mouse is on the edges"
    (Carl, 3 Nov 2026). It was there, but from the opening view, which is his widest, his limits leave no room to turn, and
@@ -1641,20 +1752,31 @@ const edgeOf = (v) => (v < EDGE ? -((1 - v / EDGE) ** 2) : v > 1 - EDGE ? ((v - 
 const PEEK_H = +(new URLSearchParams(location.search).get("peekh") || 6), // degrees it turns at the very edge, side to side
   PEEK_V = +(new URLSearchParams(location.search).get("peekv") || 4), // and up and down
   PEEK_MS = 450; // how quickly it leans in, and back
-const peek = { x: 0, y: 0 };
+const RAD = Math.PI / 180;
+const peek = { x: 0, y: 0, vx: 0, vy: 0, hand: false }; // radians added to the camera's turn and tilt, and how fast they go
+// how far a hand may lean it past his limits: as far as the edges do, a phone's narrow view a little less
+const leanMax = () => ({ x: PEEK_H * RAD * GIVE * (upright() ? 0.7 : 1), y: PEEK_V * RAD * GIVE * (upright() ? 0.7 : 1) });
 function stepPeek(dt) {
-  const want = !edgeAt || drag || down.size || nav.busy() || nav.isOpen?.() || upright() ? [0, 0] : [edgeOf(edgeAt.x), edgeOf(edgeAt.y)];
-  const a = REDUCED ? 1 : 1 - Math.exp((-dt * 1000) / PEEK_MS);
+  if (hand) return (peek.vx = peek.vy = 0), (peek.hand ||= hand.live), false; // held: it stays where it is (turnBy moves it)
+  const want = !edgeAt || nav.busy() || nav.isOpen?.() || upright() ? [0, 0] : [-edgeOf(edgeAt.x) * PEEK_H * RAD, -edgeOf(edgeAt.y) * PEEK_V * RAD];
   const was = [peek.x, peek.y];
-  peek.x += (want[0] - peek.x) * a;
-  peek.y += (want[1] - peek.y) * a;
-  if (Math.abs(peek.x - want[0]) < 1e-4) peek.x = want[0];
-  if (Math.abs(peek.y - want[1]) < 1e-4) peek.y = want[1];
+  // on a spring that never passes where it is going, so it sets off as gently as it settles. Reduce Motion takes the
+  // edges' lean straight there, as before; what a hand leaned eases back whatever that says, never in one frame
+  const w = 2000 / PEEK_MS,
+    e = Math.exp(-w * dt);
+  for (const [i, v, to] of [["x", "vx", want[0]], ["y", "vy", want[1]]]) {
+    const a = peek[i] - to,
+      b = peek[v] + w * a;
+    peek[i] = to + (a + b * dt) * e;
+    peek[v] = (peek[v] - w * b * dt) * e;
+    if ((REDUCED && !peek.hand) || (Math.abs(peek[i] - to) < 2e-5 && Math.abs(peek[v]) < 2e-4)) (peek[i] = to), (peek[v] = 0);
+  }
+  if (peek.x === want[0] && peek.y === want[1]) peek.hand = false;
   return peek.x !== was[0] || peek.y !== was[1];
 }
 function edgeTurn(dt) {
   const leaned = stepPeek(dt);
-  if (!edgeAt || drag || down.size || nav.busy() || upright()) return leaned;
+  if (!edgeAt || hand || nav.busy() || upright()) return leaned;
   const ex = edgeOf(edgeAt.x),
     ey = edgeOf(edgeAt.y);
   if (!ex && !ey) return leaned;
@@ -1668,28 +1790,28 @@ function edgeTurn(dt) {
 }
 const end = (e) => {
   if (press && down.size === 1 && e.type === "pointerup") {
-    if (press.far < (e.pointerType === "touch" ? SLOP : 8) && performance.now() - press.at < 700 && !window.WORDS_EDITOR) nav.tap(e.clientX - view().left, e.clientY - view().top);
-    press = null;
-  }
-  down.delete(e.pointerId);
-  if (down.size < 2) pinch = null;
-  if (down.size === 0) {
-    // a flick carries on: about a quarter second more of the speed it had
-    if (drag?.live && e.pointerType === "touch" && e.type === "pointerup" && performance.now() - (drag.t || 0) < 80) {
-      cam.tyaw += fling * 260;
-      clamp();
-      dirty = true;
+    if (press.far < (e.pointerType === "touch" ? SLOP : 8) && performance.now() - press.at < 700 && !window.WORDS_EDITOR) {
+      if (hand) hand.v = [0, 0]; // a click that slipped a pixel or two sends nothing off
+      nav.tap(e.clientX - view().left, e.clientY - view().top);
     }
-    fling = 0;
-    drag = null;
-    cv.classList.remove("grabbing");
   }
+  press = null;
+  down.delete(e.pointerId);
+  pinch = null;
+  if (down.size) return holdHere(e, true); // the finger still down goes on from where it is
+  const h = hand;
+  hand = null;
+  cv.classList.remove("grabbing");
+  if (!h?.live) return;
+  if (!h.touch) (edgesWait = true), (edgeAt = null);
+  if (e.type !== "pointercancel") letGo(h);
 };
 cv.addEventListener("pointerup", end);
 cv.addEventListener("pointercancel", end);
 // and a finger the page lost track of lets go, so the view never stays stuck to one that has lifted
 cv.addEventListener("lostpointercapture", (e) => down.has(e.pointerId) && end(e));
-let wheel = 0;
+let wheel = 0,
+  padAt = -1e9; // when a trackpad last swiped
 cv.addEventListener(
   "wheel",
   (e) => {
@@ -1704,14 +1826,18 @@ cv.addEventListener(
        control which should adjust the pov angle, but now swiping up or down just zooms in and out?"
        (Carl, 5 Oct 2026). A trackpad sends small, smooth steps, often sideways too; a mouse wheel,
        big notches straight up and down, still steps the zoom. */
-    const pad = e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 50 || !Number.isInteger(e.deltaY));
+    // and a swipe stays a swipe to its end: a quick one's steps grow past a notch's size half way, and it zoomed there
+    // (29 Dec 2026)
+    const t = performance.now(),
+      pad = e.deltaMode === 0 && (t - padAt < 200 || e.deltaX !== 0 || Math.abs(e.deltaY) < 50 || !Number.isInteger(e.deltaY));
     if (pad) {
+      padAt = t;
+      if (!coast?.pad) stopGlide();
       const k = perPx();
-      cam.tyaw = cam.yaw + e.deltaX * k;
-      cam.tpitch = cam.pitch + e.deltaY * k;
+      cam.tyaw += e.deltaX * k;
+      cam.tpitch += e.deltaY * k;
       clamp();
-      cam.yaw = cam.tyaw;
-      cam.pitch = cam.tpitch;
+      coast = { yaw: 28, pitch: 28, to: [cam.tyaw, cam.tpitch], pad: true }; // close behind it, its uneven steps eased
       dirty = true;
       return;
     }
@@ -1750,19 +1876,27 @@ let W = 0,
    boil on every surface, and a graphics chip that cannot keep up drops to a few frames a second. So while something
    moves and frames come slower than SLOW_MS, the room draws at fewer pixels, a step at a time down to one a screen
    pixel; settled for SETTLE_MS, it draws at full sharpness again. `?fps=1` shows the frame rate and the pixels drawn. */
+/* AND IT CHANGES SHARPNESS WHILE NOTHING MOVES (29 Dec 2026). Each step down made the drawing afresh mid-drag, twice over,
+   four steps in a slow laptop's first quarter second, a hitch and a pop of softness each; a pause in a drag went back up,
+   and the next move down again; and a phone's breathing glow counted as moving, so a phone that had once gone soft stayed
+   soft. So what a machine keeps up with while moving is found once, in one step, from the middle one of its last few frames
+   (one slow frame proves nothing), and kept: the next move starts there. It goes back to full sharpness once the hand is off
+   and the camera has settled. Once a minute the next move tries a step sharper. */
 const FULL_PR = renderer.getPixelRatio(),
   SLOW_MS = 22,
   SETTLE_MS = 350;
 let pr = FULL_PR,
-  frameMs = 16,
+  movePR = FULL_PR,
+  learntAt = 0,
   movedAt = 0,
   lastDraw = 0;
-const seen = [0, 0, 0];
+const frames = []; // how long the last few moving frames took
+const seen = [0, 0, 0, 0, 0];
 let wasMoving = false;
 const setPR = (v) => {
   pr = v;
-  renderer.setPixelRatio(v);
-  if (W && H) renderer.setSize(W, H, false);
+  frames.length = 0;
+  renderer.setPixelRatio(v); // makes the drawing afresh at the size it has
 };
 const meter = new URLSearchParams(location.search).get("fps") === "1" && document.body.appendChild(Object.assign(document.createElement("div"), { style: "position:fixed;right:8px;bottom:8px;z-index:99;font:600 12px system-ui;background:#2c2c2a;color:#f4ead8;padding:4px 8px;border-radius:6px;pointer-events:none" }));
 let meterFrames = 0,
@@ -1789,25 +1923,29 @@ function tick(now) {
   last = now;
   const navMoved = nav.step(now);
   if (navMoved) dirty = true; // a flight, and the things under the pointer or the keyboard
+  if (stepHand(now, dt)) dirty = true; // THE HAND
   const edgeMoved = edgeTurn(dt);
   if (edgeMoved) dirty = true; // the mouse resting at an edge of the card (THE EDGES TURN THE VIEW)
-  // a finger down eases quickly after it (A THUMB, below); otherwise the slow glide
-  const k = REDUCED ? 1 : 1 - Math.exp(-(drag && drag.t ? 22 : 3.2) * dt);
+  // the slow glide, or a coast at its own pace (LETTING GO) while nothing else has sent the camera anywhere
+  if (coast && (coast.to[0] !== cam.tyaw || coast.to[1] !== cam.tpitch)) coast = null;
   for (const [a, b] of [
     ["yaw", "tyaw"],
     ["pitch", "tpitch"],
     ["fov", "tfov"],
   ]) {
     if (cam[a] === cam[b]) continue;
-    cam[a] += (cam[b] - cam[a]) * k;
-    if (Math.abs(cam[b] - cam[a]) < 0.0005) cam[a] = cam[b];
+    // a coast is the visitor's own hand's, as a page scrolls on: it plays under Reduce Motion too, where all of it came
+    // in one frame, a jump as the finger lifted
+    const own = coast?.[a];
+    cam[a] += (cam[b] - cam[a]) * (REDUCED && !own ? 1 : 1 - Math.exp(-(own || 3.2) * dt));
+    if (Math.abs(cam[b] - cam[a]) < 0.0001) cam[a] = cam[b];
     dirty = true;
   }
-  // the camera turned or zoomed since the last frame (a drag, a flight, the glide, the edges), a flight or a hover
-  let moving = navMoved || edgeMoved || cam.yaw !== seen[0] || cam.pitch !== seen[1] || cam.fov !== seen[2];
-  seen[0] = cam.yaw;
-  seen[1] = cam.pitch;
-  seen[2] = cam.fov;
+  // the camera turned or zoomed since the last frame (a drag, a flight, the glide, the edges); a light coming up under the
+  // mouse, or the phone's glow, is not the room moving
+  const at = [cam.yaw, cam.pitch, cam.fov, peek.x, peek.y];
+  let moving = at.some((v, i) => v !== seen[i]);
+  at.forEach((v, i) => (seen[i] = v));
   /* THE ROOM HOLDS STILL UNDER THE WELCOME LETTER: its button is "the one thing asking for attention while the letter is
      up" (Carl's brief, 10 Dec 2026), so the room's lines stop boiling on the drawing they are on, and the clock's hands,
      the snow globe's flag and the dog's blink wait, until the button has folded it away. */
@@ -1825,15 +1963,27 @@ function tick(now) {
   if (stepViews(now, REDUCED)) dirty = true; // EACH VIEW ITS OWN PLACING
   // SMOOTH WHILE IT MOVES
   if (moving) {
-    // two moving frames in a row: how long one took
-    if (wasMoving && lastDraw) frameMs = frameMs * 0.6 + (now - lastDraw) * 0.4;
     movedAt = now;
-    if (frameMs > SLOW_MS && pr > 1) setPR(Math.max(1, frameMs > 2 * SLOW_MS ? 1 : pr - 0.25)), (frameMs = 16);
-  } else if (pr < FULL_PR && now - movedAt > SETTLE_MS) setPR(FULL_PR), (dirty = true), (frameMs = 16);
+    if (pr > movePR) setPR(movePR);
+    // two moving frames in a row: how long one took
+    else if (wasMoving && lastDraw && frames.push(now - lastDraw) >= 9) {
+      const mid = frames.sort((a, b) => a - b)[4];
+      frames.length = 0;
+      // its pixels cut to what would fit a frame, to the quarter below
+      if (mid > SLOW_MS && pr > 1) (movePR = Math.max(1, Math.floor(pr * Math.sqrt(16 / mid) * 4) / 4)), (learntAt = now), setPR(movePR);
+    }
+  } else if (pr < FULL_PR && !hand && now - movedAt > SETTLE_MS) {
+    if (now - learntAt > 60000) (movePR = Math.min(FULL_PR, movePR + 0.25)), (learntAt = now);
+    setPR(FULL_PR);
+    dirty = true;
+  }
   wasMoving = moving;
   if (meter) {
     if (now - meterFrom > 500) (meter.textContent = Math.round((meterFrames * 1000) / (now - meterFrom)) + " fps · " + pr.toFixed(2) + "x"), (meterFrom = now), (meterFrames = 0);
   }
+  // the phone's glow alone, with nothing moving, draws every other frame: it redrew the whole room sixty times a second
+  // with nobody touching it, and a phone kept that hot has less left for a drag. Fewer still on one that can't keep up
+  if (!dirty && nav.breathing() && now - lastDraw > (movePR < FULL_PR ? 45 : 30)) dirty = true;
   if (!dirty) return;
   dirty = false;
   if (meter) meterFrames++;

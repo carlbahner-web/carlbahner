@@ -869,7 +869,9 @@ export function startNav(v) {
         canvas.classList.remove("faded");
         then && then();
       }, 140);
-      flight = { done: true };
+      // where it goes, kept for a card opened before it is cleared (openThing's `away`): with none the camera lost its place
+      // and the room froze as that card closed
+      flight = { done: true, to };
       setTimeout(() => (flight = null), 150);
       return;
     }
@@ -883,8 +885,24 @@ export function startNav(v) {
     v.dirty();
   }
   const tanH = (f) => Math.tan((f * Math.PI) / 360);
+  /* A HAND ON THE WAY HOME: a swipe as a card closed did nothing until the camera had landed, up to 1.8 s, the flight
+     setting the camera over it every frame (29 Dec 2026). So the hand moves the flight: where it left and where it lands
+     both turn with it, the landing kept within the visitors' limits. Says whether there is a flight home to move. */
+  function steer(yaw, pitch) {
+    if (!flight?.home || flight.done) return false;
+    if (!yaw && !pitch) return true;
+    const { from, to } = flight,
+      at = v.limited({ yaw: to.yaw + yaw, pitch: to.pitch + pitch, fov: to.fov });
+    flight.from = { ...from, yaw: from.yaw + at.yaw - to.yaw, pitch: from.pitch + at.pitch - to.pitch };
+    flight.to = at;
+    return true;
+  }
+  let keysAt = 0; // when the keyboard's buttons were last laid, and where the camera was a frame ago
+  let camWas = "";
+  let breathed = false; // only the phone's glow changed (ON A PHONE, THEY GLOW), nothing moved
   function step(now) {
     let moved = false;
+    breathed = false;
     if (flight && !flight.done) {
       const { from, to, dur } = flight;
       const x = Math.min(1, (now - flight.t0) / dur),
@@ -946,7 +964,7 @@ export function startNav(v) {
         t.hot = glow;
         t.mesh.material.uniforms.hot.value = glow;
         t.mesh.material.uniforms.hotInk.value = INK;
-        moved = true;
+        breathed = true;
         continue;
       }
       if (t.hot !== aim) {
@@ -957,7 +975,12 @@ export function startNav(v) {
         moved = true;
       }
     }
-    placeKeys();
+    /* the keyboard's buttons over the things follow once the camera is still: laid again on every frame of a drag, the
+       page was measured afresh each time for buttons nobody can see (29 Dec 2026) */
+    const camNow = [cam.yaw, cam.pitch, cam.fov, view().width, view().height].join();
+    if (camNow !== camWas) keysAt = 0;
+    else if (now - keysAt > 400) placeKeys(), (keysAt = now); // and now and then, a thing on the console having moved
+    camWas = camNow;
     return moved;
   }
 
@@ -1476,6 +1499,8 @@ export function startNav(v) {
   return {
     refit,
     busy,
+    steer,
+    breathing: () => breathed,
     step,
     whenReady,
     // the words' first showing counted from when the room is in sight: the loading screen lifted, and any opening

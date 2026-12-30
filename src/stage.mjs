@@ -4,6 +4,7 @@
    the window with a margin round it, and the rest of the window is plain page. Everything that measured the window
    measures this instead: `view()` is its box on the page. */
 const RATIO = 16 / 9;
+const COARSE = matchMedia("(pointer: coarse)"); // asked once and kept: every frame asks several times
 let box = { left: 0, top: 0, width: innerWidth, height: innerHeight };
 export const view = () => box;
 /* A PHONE HELD UPRIGHT, 2 Nov 2026. Carl: "I now want to develop the vertical mobile version of the website. My thought
@@ -16,7 +17,7 @@ export const view = () => box;
    upright phone could even read as on its side) and the camera reframed under the card, then again as the keyboard went.
    So while a field on a card has the keyboard, the room keeps the size and shape it had (`fitStage` returns its last
    box), and it fits itself again once the field lets go. */
-export const typing = () => matchMedia("(pointer: coarse)").matches && !!document.activeElement?.matches?.("#win input, #win textarea, #win select");
+export const typing = () => COARSE.matches && !!document.activeElement?.matches?.("#win input, #win textarea, #win select");
 /* BUT A TURN OF THE PHONE IS NOT THE KEYBOARD: the 9 Nov 2026 Godzilla round's H9 (Carl: "Fix it"). Turned on its side
    while the message box had the cursor, the room kept the upright phone's shape, a strip down the left of the sideways
    screen, the box being typed in off its bottom. The keyboard changes the window's height alone; a turn changes its width
@@ -37,7 +38,7 @@ export const upright = () => {
      width rather than as it crossed square: "switching" (Carl, 9 Nov 2026). PHONE_W: narrower than any laptop window is
      kept, wider than any phone held upright. */
   const phoneNarrow = innerWidth < PHONE_W && innerHeight > innerWidth;
-  return (wasUpright = ((innerHeight > innerWidth && matchMedia("(pointer: coarse)").matches) || phoneNarrow) && !window.STUDIO_EDITOR && !window.WORDS_EDITOR) || !!window.PHONE_PREVIEW;
+  return (wasUpright = ((innerHeight > innerWidth && COARSE.matches) || phoneNarrow) && !window.STUDIO_EDITOR && !window.WORDS_EDITOR) || !!window.PHONE_PREVIEW;
 };
 // the view editor's "Show as a phone": the room drawn phone-shaped, a 390 by 844 phone's proportions (src/viewtune.mjs)
 const PHONE_SHAPE = 390 / 844;
@@ -77,7 +78,7 @@ export function fitStage() {
   /* then full size: "Full size" (Carl, 9 Nov 2026, the consistency officer's question; three quarters until then). Then, on
      a phone on its side, where the full-size card hid the thing it is about every time: halfway between full size and three
      quarters ("halfway could maybe be better?", then "yes", Carl, 28 Nov 2026, the clutter round). A laptop keeps full size. */
-  const K_MIN = matchMedia("(pointer: coarse)").matches ? 0.875 : 1;
+  const K_MIN = COARSE.matches ? 0.875 : 1;
   el.style.setProperty("--k", String(tall ? (window.PHONE_PREVIEW ? w : innerWidth) / 390 : Math.min(Math.max(w / CARD_REF, K_MIN), Math.max(w / CARD_REF, (w - 32) / 620))));
   box = { left: x, top: (innerHeight - h) / 2, width: w, height: h };
   // turned while typing: the box with the cursor brought back into sight once the card has its new shape
