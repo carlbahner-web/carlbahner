@@ -1446,6 +1446,8 @@ function zoom(dir) {
    While one is open or the camera is flying, the drag, the wheel and the keys leave the camera alone. */
 const nav = startNav({
   lettered: () => letterWaiting() || letterUp(), // the welcome letter still to come, or up (src/letter.mjs)
+  opening: () => OPENING.k > 1 - NEARLY_HOME, // the flyover still on its way (NEARLY HOME IS HOME)
+  leaning: () => LEAN.k !== LEAN.to, // the camera still walking to or from the console (THE LEAN)
   cam,
   START,
   props,
@@ -1850,7 +1852,7 @@ cv.addEventListener(
   { passive: false },
 );
 addEventListener("keydown", (e) => {
-  if (nav.busy() || e.target.closest?.("#arrange, #win")) return;
+  if (nav.busy() || e.target.closest?.("#arrange, #win, #menu, #menu-list")) return;
   const step = 0.08;
   if (e.key === "+" || e.key === "=") zoom(-1);
   else if (e.key === "-" || e.key === "_") zoom(1);

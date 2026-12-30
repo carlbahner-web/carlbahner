@@ -61,6 +61,158 @@
         border-radius: 12px;
         --line: #2c2c2a;
       }
+      /* THE MENU (src/menu.mjs), placed by fitStage: the wall words' lettering straight on the dark page */
+      #menu {
+        position: fixed;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: #fcf7e8;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+      }
+      .menu-in #menu {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 0.6s ease;
+      }
+      #menu button,
+      #menu-list button {
+        border: 0;
+        margin: 0;
+        background: none;
+        color: inherit;
+        font: 22px/1 "DW Fairfield", system-ui, sans-serif;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #menu .menu-cb {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+      }
+      .menu-cb i {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: currentColor;
+        -webkit-mask: url("assets/loading-cb.webp") center / contain no-repeat;
+        mask: url("assets/loading-cb.webp") center / contain no-repeat;
+      }
+      /* in the middle of the room's width, the CB at its left on its own */
+      .menu-words {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 6px;
+      }
+      #menu .menu-word {
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 10px;
+      }
+      #menu .menu-word[aria-current],
+      #menu-list .menu-word[aria-current] {
+        background: linear-gradient(#f6cc60, #f6cc60) center / 100% 40px no-repeat;
+        color: #2c2c2a;
+      }
+      @media (hover: hover) {
+        #menu .menu-word:not([aria-current]):hover {
+          color: #f6cc60;
+        }
+      }
+      #menu .menu-lines {
+        display: none;
+        place-content: center;
+        gap: 6px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        margin-left: auto;
+      }
+      .menu-lines i {
+        width: 30px;
+        height: 4px;
+        border-radius: 3px;
+        background: currentColor;
+      }
+      .menu-lines img {
+        display: none;
+        width: 32px;
+        height: 32px;
+      }
+      .menu-listed .menu-lines i {
+        display: none;
+      }
+      .menu-listed .menu-lines img {
+        display: block;
+      }
+      .menu-short .menu-words {
+        display: none;
+      }
+      .menu-short #menu .menu-lines {
+        display: grid;
+      }
+      .menu-short #menu {
+        box-sizing: border-box;
+        padding: 0 8px;
+      }
+      /* a phone on its side: the two buttons in the dark either side of the room, the room between them left alone */
+      .menu-sides #menu {
+        padding: 0 4px;
+        pointer-events: none;
+      }
+      .menu-sides #menu button {
+        pointer-events: auto;
+      }
+      #menu-list {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: safe center;
+        padding: 60px 8px;
+        overflow: auto;
+        color: #fcf7e8;
+        background: url("assets/paper-grain.webp") center / 1024px, #2c2c2a;
+        background-blend-mode: soft-light;
+      }
+      #menu-list[hidden]:not(#_) {
+        display: none;
+      }
+      #menu-list button {
+        flex: none;
+        font-size: 32px;
+        height: 60px;
+        padding: 0 14px;
+        border-radius: 10px;
+      }
+      #menu-list .menu-word[aria-current] {
+        background-size: 100% 52px;
+      }
+      .menu-short:not(.upright) #menu-list {
+        display: grid;
+        grid: repeat(3, 60px) / auto-flow auto;
+        place-content: center;
+        justify-items: center;
+        column-gap: 40px;
+        padding: 16px 72px;
+      }
+      #menu button:focus-visible,
+      #menu-list button:focus-visible {
+        outline: 3px solid #f6cc60;
+        outline-offset: -2px;
+      }
       /* THE LOADING SCREEN: "we need a loading screen because things load-in at different times" (Carl, 3 Nov 2026). The
          room's cream over it, his CB drum logo turning in the middle ("can the record be the spinning cb logo?", Carl, 3 Nov
          2026; a record until then; art/site/cb-drum-logo.png in charcoal), until every drawing, the turntable's pieces and
@@ -1699,6 +1851,8 @@
     <form name="contact" data-netlify="true" netlify-honeypot="bot-field" hidden>
       <input name="bot-field" /><input name="name" /><input name="email" /><input name="subject" /><textarea name="message"></textarea>
     </form>
+    <nav id="menu" aria-label="Pages"></nav>
+    <div id="menu-list" role="dialog" aria-modal="true" aria-label="Menu" hidden></div>
     <div id="stage">
     <canvas
       id="room"
@@ -1709,7 +1863,7 @@
     <div id="loading" aria-hidden="true"><img src="assets/loading-cb.webp" alt="" /></div>
     <div id="veil" hidden></div>
     <div id="winscroll">
-    <div id="win" role="dialog" aria-modal="true" hidden>
+    <div id="win" role="dialog" hidden>
       <button type="button" class="close" aria-label="Close">
         <img src="assets/icon-cancel.webp" alt="" aria-hidden="true" />
       </button>

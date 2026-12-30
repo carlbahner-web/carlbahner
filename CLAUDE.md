@@ -37,7 +37,7 @@ the code uses (THE LEAN, ONE SMOOTH MOVE, THE HOME STRETCH...) find it there and
 - Serve the folder with anything static. `node tests/render.mjs` renders a laptop window and fails on a page error;
   `node tests/nav.mjs` walks the way round the site; `node tests/holes*.mjs` recreate every hole a Godzilla round found
   and fail if one comes back; `node tests/drag.mjs` drags the room with a scripted hand and fails if a glitch comes back (seconds);
-  `node tests/crate.mjs` flips through the player's crate every way a visitor can; `node tests/sizes.mjs` fails on a fourth text size on a card; `node tests/clickmap.mjs`
+  `node tests/menu.mjs` works the menu; `node tests/crate.mjs` flips through the player's crate every way a visitor can; `node tests/sizes.mjs` fails on a fourth text size on a card; `node tests/clickmap.mjs`
   colours the room by the page a click opens; `node tests/film.mjs` films options for a quiz; `node tests/lamp.mjs`
   looks at the lamp from everywhere (about 40 minutes). `NAVIGATION.md` says how they keep time.
 - Headless software WebGL draws about a frame a second. Wait for `body.loaded`, give it minutes, freeze `Date` when the
@@ -81,6 +81,14 @@ Traced from `brief/photos/03-full-set-camera-view.jpeg`. Each piece's code comme
 - **The words on the walls** (`WORD_AT` in `src/props.mjs`, laid out in his word editor): LISTEN, QUOTES, CONTACT and
   STUDIOLAND under the map, ABOUT and YOU / + / ME down the arch. Quiet (18%) on a laptop until hovered (or reached by the
   keyboard, since 19 Dec 2026), full on a touch screen; a word opens its page as its thing does; each page is one zone round its thing and its word.
+- **The menu** (`src/menu.mjs`, 30 Dec 2026, "I have a top menu nav bar, and can also click on items in the barn to go to
+  that page. I feel like a similar navigational setup would be good"): the CB and the six wall words on the dark page
+  over the room, the words in the middle both ways. Picked on pictures: words straight on the page, the quiet words
+  kept, the menu staying while a card is open, a strip on a phone with a whole-screen list. A word does what its thing
+  does and lights it when pointed at. From an open card the camera steps back to the whole room, then flies to the next;
+  Back shows the card before. The CB goes to the whole room. Buzz isn't on it. It comes in once the flyover has landed
+  and the letter is away. Under 880px wide it is the CB and three lines; on a phone on its side those two stand in the
+  dark either side of the room, which keeps its height. `node tests/menu.mjs`.
 - **Opening a thing**: it boils (whole while nothing is open, outlines only while one is), lights up under the mouse,
   the camera flies in over 1.8 s, the card slides in down the side. Closing flies back. A click in the room with a card
   open closes it. A card's HOLY MOLY button makes Contact a step of its own for Back; the X and Escape close to the room.
@@ -123,7 +131,7 @@ Traced from `brief/photos/03-full-set-camera-view.jpeg`. Each piece's code comme
 
 - **Upright** (a touch screen taller than wide, or a window under 520px; `upright()` in `src/stage.mjs`): the room fills
   the phone, a wider lens, swiped left and right; it opens on the console. A card comes up from the bottom, no higher
-  than 65% of the screen and ending under its last button, the thing framed above it; once someone types in Contact the
+  than 65% of the screen (the menu's strip comes off the room, not the card) and ending under its last button, the thing framed above it; once someone types in Contact the
   card fills the screen (THE HOME STRETCH). A tap flies straight in. NOW PLAYING sits on the rug at the bottom, off the
   wall words, and an open card ends above it (28 Nov 2026).
 - **On its side**: the laptop's layout in its 16:9 card. The card is drawn at seven eighths, halfway between full size
