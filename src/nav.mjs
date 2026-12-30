@@ -1605,6 +1605,12 @@ export function startNav(v) {
       PLAYER.seek(k);
     },
   };
+  // measured again once a card has slid in, a song starts or stops, or the window changes (roomForNow). Here, above the
+  // return: under it, where they stood until 30 Dec 2026, they never ran and NOW PLAYING lay over SUBMIT
+  NOW_CHANGED = () => requestAnimationFrame(roomForNow);
+  win.addEventListener("transitionend", (e) => e.target === win && roomForNow());
+  addEventListener("resize", () => requestAnimationFrame(roomForNow));
+
   return {
     refit,
     busy,
@@ -1712,9 +1718,6 @@ export function startNav(v) {
     document.body.classList.toggle("np-under", pad > 0);
     win.style.setProperty("--np-pad", pad.toFixed(1) + "px");
   }
-  NOW_CHANGED = () => requestAnimationFrame(roomForNow);
-  win.addEventListener("transitionend", (e) => e.target === win && roomForNow());
-  addEventListener("resize", () => requestAnimationFrame(roomForNow));
   function stopAudio() {
     // a song playing goes on in the room as the card closes or another opens (NOW PLAYING, below); anything else stops
     const kept = PLAYER?.release?.();

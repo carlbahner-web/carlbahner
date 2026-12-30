@@ -93,8 +93,9 @@ await walk("laptop", { width: 1440, height: 900 }, async ({ page, state, shot, s
   await shot("clicked the dog: contact");
   await page.keyboard.press("Escape");
   await settle();
-  // Tab along the things, left to right as they open, until the console (where it falls depends on his placings)
-  for (let i = 0; i < 9 && (await state()).focus !== "Listen"; i++) {
+  // Tab past the menu's seven, then along the things, left to right as they open, until the console (where it falls
+  // depends on his placings)
+  for (let i = 0; i < 16 && (await state()).focus !== "Listen"; i++) {
     await page.keyboard.press("Tab");
     await settle();
   }
