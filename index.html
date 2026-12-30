@@ -987,6 +987,9 @@
          the contact form's Subject box, until 28 Nov 2026: "Do it", the clutter round) */
       .upright.win-open:has(.now-playing) #win.sheet {
         bottom: 84px;
+      }
+      /* but not once someone types (THE HOME STRETCH): the card rises to the top then, song or no song */
+      .upright.win-open:has(.now-playing) #win.sheet:not(.full) {
         max-height: calc(100% - var(--half, 50%) - 84px);
       }
       /* and wherever else a card open meets it (a phone on its side, a laptop window under about 1000 wide), the card's

@@ -3,7 +3,7 @@
    https://claude.ai/artifact/V2xFo5xiRmMP921aiQJ9GP) and "Yes, a test with every fix" (8 Nov 2026). Fails on any hole that
    comes back. Nothing is sent: the form is never submitted here.
    Run from the repo root:
-     node tests/holes-nov9b.mjs [side|turn|next|stall|back] */
+     node tests/holes-nov9b.mjs [side|typing|turn|next|stall|back] */
 import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -139,6 +139,30 @@ await section("side", async () => {
   }
 });
 
+// a phone upright with a song playing: the card still fills the screen once someone types (THE HOME STRETCH), ending above
+// NOW PLAYING. Until 30 Dec 2026 the song's own limit on the card's height held it at about half
+await section("typing", async () => {
+  const { p, ctx, errors } = await page({ viewport: PHONE_UP, phone: true });
+  await p.goto(url);
+  await loaded(p);
+  await playFirst(p);
+  await close(p);
+  await open(p, "contact");
+  const box = () =>
+    p.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect();
+      return { top: r("#win").top - r("#stage").top, bottom: r("#win").bottom, np: r(".now-playing").top, room: r("#stage").height };
+    });
+  const before = await box();
+  await p.evaluate(() => document.querySelector("#win [name=message]").focus());
+  await p.waitForTimeout(3000);
+  const at = await box();
+  expect(before.top > 100, "typing. the card was already at the top before anyone typed: " + JSON.stringify(before));
+  expect(at.top < 12 && at.np - at.bottom >= 0 && at.np - at.bottom < 24, "typing. with a song playing the card does not fill the screen down to NOW PLAYING: " + JSON.stringify(at));
+  expect(!errors.length, "typing. page errors: " + errors.join(" | "));
+  await ctx.close();
+});
+
 // H9. turning the phone while typing the message refits the room, and the box being typed in is on screen; the keyboard
 //     alone (the window shorter, as wide) still holds the room still (TYPING ON A PHONE HOLDS THE ROOM STILL)
 await section("turn", async () => {
@@ -258,14 +282,16 @@ await section("stall", async () => {
 await section("back", async () => {
   const where = (p) => p.evaluate(() => ({ href: location.href, hash: location.hash, open: !!document.querySelector("#win") && !document.querySelector("#win").hidden, title: document.querySelector("#win h2")?.textContent || "" }));
   const holyMoly = async (p) => {
-    await p.evaluate(() => document.querySelector("#win .words-button.act").click());
+    // the button in sight: on a laptop YOU + ME has the contact form's own SUBMIT too, on a leaf not turned to yet
+    await p.evaluate(() => [...document.querySelectorAll("#win .words-button.act")].find((b) => b.offsetParent && !b.closest("form")).click());
     await p.waitForFunction(() => location.hash === "#contact" && !!document.querySelector("#win [name=email]"), null, { timeout: 30000 });
     await p.waitForTimeout(1500);
   };
   const back = async (p) => {
+    const was = await p.evaluate(() => location.hash);
     await p.evaluate(() => history.back()).catch(() => {}); // it may leave the site, which is the hole
     // until Contact has gone: off the site, closed, or the next card in
-    await p.waitForFunction(() => !document.querySelector("#win") || document.querySelector("#win").hidden || !document.querySelector("#win [name=email]"), null, { timeout: 30000 }).catch(() => {});
+    await p.waitForFunction((was) => location.hash !== was && (!document.querySelector("#win") || document.querySelector("#win").hidden || document.querySelector("#win").classList.contains("in")), was, { timeout: 30000 }).catch(() => {});
     await p.waitForTimeout(2000);
   };
   for (const [name, opts] of [
