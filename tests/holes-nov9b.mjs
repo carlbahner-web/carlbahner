@@ -151,7 +151,7 @@ await section("typing", async () => {
   const box = () =>
     p.evaluate(() => {
       const r = (q) => document.querySelector(q).getBoundingClientRect();
-      return { top: r("#win").top - r("#stage").top, bottom: r("#win").bottom, np: r(".now-playing").top, room: r("#stage").height };
+      return { top: r("#win").top - r("#stage").top, bottom: r("#win").bottom, np: r(".now-playing").top, room: r("#stage").height, sides: [r("#win").left - r(".now-playing").left, r("#win").right - r(".now-playing").right], foot: r("#stage").bottom - r(".now-playing").bottom };
     });
   const before = await box();
   await p.evaluate(() => document.querySelector("#win [name=message]").focus());
@@ -159,6 +159,8 @@ await section("typing", async () => {
   const at = await box();
   expect(before.top > 100, "typing. the card was already at the top before anyone typed: " + JSON.stringify(before));
   expect(at.top < 12 && at.np - at.bottom >= 0 && at.np - at.bottom < 24, "typing. with a song playing the card does not fill the screen down to NOW PLAYING: " + JSON.stringify(at));
+  for (const b of [before, at])
+    expect(b.sides.every((d) => Math.abs(d) < 0.6) && Math.abs(b.np - b.bottom - 8) < 1 && Math.abs(b.foot - 8) < 0.6, "typing. NOW PLAYING does not line up with the card over it, 8px apart: " + JSON.stringify(b));
   expect(!errors.length, "typing. page errors: " + errors.join(" | "));
   await ctx.close();
 });
