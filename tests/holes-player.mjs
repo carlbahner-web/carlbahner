@@ -35,7 +35,7 @@ const close = async (p) => {
 const songs = (p) => p.evaluate(() => [...document.querySelectorAll("audio")].filter((a) => a.src).map((a) => [a.paused, a.currentTime]));
 const playSong = async (p) => {
   await open(p, "portfolio");
-  await p.evaluate(() => document.querySelectorAll(".sleeve-pick")[1].click());
+  await p.evaluate(() => { const b = document.querySelectorAll(".sleeve-pick")[1]; b.click(); b.click(); }); // to the front of the crate, then on
   await p.waitForFunction(() => [...document.querySelectorAll("#win audio")].some((a) => !a.paused && a.currentTime > 1), null, { timeout: 30000 });
 };
 

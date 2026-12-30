@@ -96,7 +96,7 @@ const winOpen = (p) => p.evaluate(() => !document.querySelector("#win").hidden);
     await p.waitForTimeout(3000);
   }
   for (let i = 0; i < 8; i++) {
-    await p.evaluate((i) => document.querySelectorAll(".sleeve-pick")[i % 4].click(), i);
+    await p.evaluate((i) => { const b = document.querySelectorAll(".sleeve-pick")[i % 4]; b.click(); b.click(); }, i); // to the front of the crate, then on
     await p.waitForTimeout(120);
   }
   await p.waitForTimeout(5000);
