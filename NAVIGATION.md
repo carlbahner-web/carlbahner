@@ -141,6 +141,9 @@ its styles.
 - `node studio/tests/nav.mjs [outdir]` (laptop 1440x900, a phone upright 390x844 and on its side 844x390,
   reduced motion) clicks and taps its way through hover, opening, closing, Back, a reload on `#bio`, the
   keyboard, the turn card and a tap on the phone, writes a labelled screenshot of each, and fails on a page error or a step that did not happen.
+- `node tests/menu.mjs [outdir] [only]` works the menu: a card to the next, a mind changed on the way, Back on the way,
+  the CB, the keyboard, a phone's list. `only` runs one part (`laptop`, `link`, `moving`, `keyboard`, `phone`,
+  `phone-side`, `narrow`, `letter`), so they can go side by side.
 - `window.__studio.cam` and `window.__nav` (`where`, `frame`, `room`) are there for these scripts.
 
 ## The workings

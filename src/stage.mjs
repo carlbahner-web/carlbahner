@@ -46,7 +46,26 @@ export const CARD_REF = 1408;
 /* HOW MUCH OF A PHONE HELD UPRIGHT ITS CARD TAKES, from the bottom: half until 3 Nov 2026, then "i think the mobile cards
    may need to take up more than just the bottom half, possibly doing 60 or 70%" (Carl), phones only ("MOBILE ONLY thought
    since the desktop version is grat"). The thing a card is about is framed in what is left above it. `?ch=` tries another. */
-export const UPRIGHT_CARD = +(new URLSearchParams(location.search).get("ch") || 0.65);
+const CARD_SHARE = +(new URLSearchParams(location.search).get("ch") || 0.65);
+/* of the room as it is now: the menu's row came off the room, not off the cards, or the last button on a card that just fit
+   went past its foot. Read afresh wherever it is used. */
+export let UPRIGHT_CARD = CARD_SHARE;
+/* ROOM FOR THE MENU (src/menu.mjs): a row above the room, the room sized to what is left. On a phone on its side the
+   room is short already and has dark page either side of it, so the menu's two buttons go there and take no height; where
+   those sides are too thin for a finger, a slimmer row. `short`: three lines and a list, where the words don't fit. */
+const MENU_ROW = 60,
+  MENU_ROW_SIDE = 46,
+  MENU_SIDE = 52, // the least dark page beside the room that a button fits in
+  MENU_WORDS = 880; // the least window the six words fit across
+let place = { row: 0, sides: false, short: false };
+export const menuPlace = () => place;
+function placeMenu(tall, m) {
+  if (window.STUDIO_EDITOR || window.WORDS_EDITOR || window.PHONE_PREVIEW || !document.querySelector("#menu")) return { row: 0, sides: false, short: false };
+  const side = !tall && innerHeight < 500;
+  const roomW = Math.min(innerWidth - 2 * m, (innerHeight - 2 * m) * RATIO);
+  const sides = side && (innerWidth - roomW) / 2 >= MENU_SIDE;
+  return { row: sides ? 0 : side ? MENU_ROW_SIDE : MENU_ROW, sides, short: tall || side || innerWidth < MENU_WORDS };
+}
 export function fitStage() {
   const el = document.querySelector("#stage");
   if (!el) return box;
@@ -56,15 +75,24 @@ export function fitStage() {
   // the view editor's own copy keeps a column on the left for its panel, so the panel never covers the room: "the
   // panel covers the page dude so i can't see" (Carl, 2 Nov 2026)
   const side = window.STUDIO_EDITOR || window.WORDS_EDITOR ? 336 : 0; // the word editor's too (src/wordtune.mjs)
-  const W = Math.max(0, innerWidth - side - 2 * m),
-    H = Math.max(0, innerHeight - 2 * m);
   const tall = upright();
+  place = placeMenu(tall, m);
+  const above = place.row || m; // the menu's row stands in for the margin over the room
+  const W = Math.max(0, innerWidth - side - 2 * m),
+    H = Math.max(0, innerHeight - above - m);
   fitWas = turnedTo(); // after upright(), which holds its answer only while the window is as wide as this
   document.body.classList.toggle("upright", tall);
   const w = window.PHONE_PREVIEW ? H * PHONE_SHAPE : tall ? W : Math.min(W, H * RATIO),
     h = tall ? H : w / RATIO,
-    x = side + (innerWidth - side - w) / 2;
-  Object.assign(el.style, { width: w + "px", height: h + "px", left: x + "px", top: (innerHeight - h) / 2 + "px" });
+    x = side + (innerWidth - side - w) / 2,
+    y = above + (innerHeight - above - m - h) / 2;
+  Object.assign(el.style, { width: w + "px", height: h + "px", left: x + "px", top: y + "px" });
+  document.body.classList.toggle("menu-short", place.short);
+  document.body.classList.toggle("menu-sides", place.sides);
+  // the whole of the dark above the room, so its words sit in the middle of it both ways
+  const menu = document.querySelector("#menu");
+  if (menu) Object.assign(menu.style, place.sides ? { left: "0px", width: innerWidth + "px", top: y + "px", height: "44px" } : { left: x + "px", width: w + "px", top: "0px", height: y + "px" });
+  if (tall && h) UPRIGHT_CARD = (CARD_SHARE * (h + above - m)) / h;
   el.style.setProperty("--half", h * (1 - UPRIGHT_CARD) + "px"); // where a window's top sits on a phone upright (index.html #win)
   /* THE CARD SCALES WITH THE ROOM: "I want the card contents to scale with the resizing, because otherwise it's gonna just
      be a formatting nightmare with stuff wrapping around and moving around" (Carl, 3 Nov 2026). The card is laid out once,
@@ -82,7 +110,7 @@ export function fitStage() {
   el.style.setProperty("--k", String(tall ? (window.PHONE_PREVIEW ? w : innerWidth) / 390 : Math.min(Math.max(w / CARD_REF, K_MIN), Math.max(w / CARD_REF, (w - 32) / 620))));
   // the most a card may be tall on the page, for what sizes itself to be seen whole in it (index.html THE CRATE)
   el.style.setProperty("--card-h", (tall ? h * UPRIGHT_CARD - 8 : h - 32) + "px");
-  box = { left: x, top: (innerHeight - h) / 2, width: w, height: h };
+  box = { left: x, top: y, width: w, height: h };
   // turned while typing: the box with the cursor brought back into sight once the card has its new shape
   if (turned) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: "center" }), 120);
   return box;

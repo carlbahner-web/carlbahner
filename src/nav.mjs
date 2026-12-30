@@ -30,6 +30,7 @@ import { view, upright, CARD_REF, UPRIGHT_CARD } from "./stage.mjs";
 import { setLid, setMapLights, setDeck, FADE_MS, preloadPictures, setHoverWords, setAllWords, allWordsCorners, setPhoneWords, deckPoints, ARM_SWING_MS, drawControls, deckControls, DECK_HIT, pressKey, releaseKeys, DECK_LIFT, DROP_MS, deckState } from "./props.mjs";
 import { goToView, cameraFor } from "./viewtune.mjs";
 import { cue } from "./cues.mjs";
+import { startMenu } from "./menu.mjs";
 import { inkMask, MASK_N, wobbleLine, wobblePath, BOIL_ORDER, BOIL_MS } from "./garden-bits.mjs";
 
 /* WHICH OBJECT OPENS WHICH WINDOW: Carl's, on his pages quiz (https://claude.ai/artifact/EdvqB1h1H4HQKyXh9JMJWf) and in
@@ -47,6 +48,8 @@ import { inkMask, MASK_N, wobbleLine, wobblePath, BOIL_ORDER, BOIL_MS } from "./
    link's own id): written as the bio moved from the frame onto the drum, so ABOUT goes with the bio and SYNCS with the
    logos, whichever thing opens them. */
 export const SAYS = { portfolio: "Listen", bio: "About", artists: "Quotes", tour: "Syncs", "my-people": "You+Me", contact: "Contact", studioland: "StudioLand" };
+// the menu's pages, in its order (src/menu.mjs): the wall words. Buzz is left out: he is an Easter egg
+const MENU = ["portfolio", "artists", "bio", "my-people", "studioland", "contact"];
 export const THINGS = [
   { id: "console", hash: "portfolio", kind: "player", name: "Record console" },
   /* the picture frame opened the bio until 3 Nov 2026, the drum the logos ("COOL SYNC THINGS"); then "I want to put my
@@ -473,6 +476,7 @@ export function startNav(v) {
     flight = null, // { from, to, t0, dur, then }
     away = null, // where the visitor was before flying in
     flying = false,
+    menu = null, // the menu over the room (src/menu.mjs)
     holding = false; // a phone's tap showing the words before the flight (THE WORD FIRST, ON A PHONE)
   // a soft flight (a stop's nudge, ONE THING AT A TIME ON A PHONE) never holds a finger off the room
   // and the flight home from a closed card never holds one off either: "can we make it that things can still be clicked
@@ -926,7 +930,11 @@ export function startNav(v) {
         flight.opened = true;
         flight.then();
       }
-      if (x >= 1) flight = null;
+      if (x >= 1) {
+        const { land } = flight;
+        flight = null;
+        land?.();
+      }
       moved = true;
     }
     // THE PRESS: squashed by a tenth, then a spring back past its size and settling, in half a second,
@@ -960,6 +968,8 @@ export function startNav(v) {
     // and none until the welcome letter has been put away: "the words should not appear yet in the room" (Carl, 10 Dec
     // 2026); nor does anything breathe under it, its button being the one thing that moves (src/letter.mjs)
     const lettered = !!v.lettered?.();
+    menu?.show(!lettered && !v.opening?.());
+    menu?.mark(keyOfThing(open || coming || {}) ?? null);
     const up = !open && (!flight || flight.soft || holding) && !lettered;
     /* THE KEYBOARD LIGHTS THE WORD TOO (the accessibility round, 19 Dec 2026): the thing with the keyboard's focus ring
        brings its word up full, as the mouse over it does; QUIET UNTIL HOVERED stays as it was for the mouse */
@@ -1260,6 +1270,82 @@ export function startNav(v) {
       fly(to, () => show(t));
     }
   }
+  /* FROM ONE CARD TO THE NEXT, BY THE MENU: the card goes, the camera steps back to the whole room, and then flies to the
+     next thing, as the barn's camera does. Clicking the room behind a card still only closes it (A CLICK IN THE ROOM WITH
+     A WINDOW OPEN CLOSES IT). The next card is a step of its own in the browser's history, as a card's button is. Another
+     word on the way changes where it is going; Back on the way goes to what Back would have shown. */
+  function menuGo(hash) {
+    const t = things.find((x) => x.hash === hash);
+    if (!t || t === coming || (t === open && !coming)) return;
+    // a card just closed is still walking the history back: after it, or that walk would take this page's address off
+    if (toRoom) return void setTimeout(() => menuGo(hash), 30);
+    if (!open && !coming) return openThing(t);
+    cue("click:" + t.id);
+    const state = (depth) => [{ studio: t.hash, depth }, "", "#" + t.hash];
+    try {
+      if (open) history.pushState(...state(++pushed));
+      else history.replaceState(...state(pushed)); // still on the way to a card nobody has seen
+    } catch {
+      /* no history here (a sandboxed frame) */
+    }
+    leaveCard();
+    coming = t;
+    const next = () => {
+      if (coming !== t || open) return; // Back, or another word, has had its say since
+      if (flight || v.leaning?.()) return void setTimeout(next, 30);
+      openThing(t, { push: false });
+    };
+    const back = away || { ...START };
+    cue("fly-back");
+    fly(back, null);
+    if (reduced) setTimeout(next, 160);
+    else if (flight) flight.land = next;
+  }
+  // the menu's CB: whatever is open or on its way, back to the whole room as it opens
+  function menuHome() {
+    if (open) {
+      away = { ...START };
+      return close();
+    }
+    if (coming) {
+      const n = pushed;
+      if (n) {
+        toRoom = true;
+        try {
+          history.go(-n);
+        } catch {
+          toRoom = false;
+        }
+      }
+      away = { ...START };
+      return callOff();
+    }
+    fly({ ...START }, null);
+    if (flight) flight.home = true;
+  }
+  // the room put back as it was before the open card, or the one being flown to
+  function leaveCard() {
+    boiling(null);
+    setLid(false);
+    setMapLights(false);
+    v.lean?.(false);
+    goToView("opening");
+    stopAudio();
+    if (!open) return;
+    win.classList.remove("in");
+    document.body.classList.remove("win-open");
+    open = null;
+    roomForNow();
+    veil.hidden = true;
+    cue("window-close");
+    const gone = () => {
+      win.removeEventListener("transitionend", ended);
+      if (!open) win.hidden = true;
+    };
+    const ended = (e) => e.target === win && e.propertyName === "transform" && gone();
+    win.addEventListener("transitionend", ended);
+    setTimeout(gone, 900);
+  }
   // Back pressed while the camera flies in: it turns round and goes home, and no card opens (BACK PRESSED MID-FLIGHT)
   function callOff() {
     coming = null;
@@ -1359,9 +1445,9 @@ export function startNav(v) {
       e.preventDefault();
       close();
     }
-    // the window keeps the keyboard while it is open
+    // the window keeps the keyboard while it is open, and the menu, which still works then (src/menu.mjs)
     if (e.key === "Tab" && open) {
-      const f = [...win.querySelectorAll("button, [href], input, [tabindex]:not([tabindex='-1'])")].filter((x) => !x.hidden && !x.disabled);
+      const f = [...win.querySelectorAll("button, [href], input, [tabindex]:not([tabindex='-1'])"), ...(menu?.stops() || [])].filter((x) => !x.hidden && !x.disabled);
       if (!f.length) return;
       const i = f.indexOf(document.activeElement);
       if (e.shiftKey && i <= 0) {
@@ -1372,6 +1458,17 @@ export function startNav(v) {
         f[0].focus();
       }
     }
+  });
+
+  menu = startMenu({
+    pages: MENU.map((hash) => ({ key: hash, text: SAYS[hash].replace("+", " + ") })),
+    go: menuGo,
+    home: menuHome,
+    point(hash) {
+      if (busy()) return;
+      introDone = true;
+      cueing.hoverOn(things.find((t) => t.hash === hash)?.id);
+    },
   });
 
   /* ---------- the keyboard: one button a thing, over it, in the room's order left to right ---------- */
@@ -1508,6 +1605,12 @@ export function startNav(v) {
       PLAYER.seek(k);
     },
   };
+  // measured again once a card has slid in, a song starts or stops, or the window changes (roomForNow). Here, above the
+  // return: under it, where they stood until 30 Dec 2026, they never ran and NOW PLAYING lay over SUBMIT
+  NOW_CHANGED = () => requestAnimationFrame(roomForNow);
+  win.addEventListener("transitionend", (e) => e.target === win && roomForNow());
+  addEventListener("resize", () => requestAnimationFrame(roomForNow));
+
   return {
     refit,
     busy,
@@ -1615,9 +1718,6 @@ export function startNav(v) {
     document.body.classList.toggle("np-under", pad > 0);
     win.style.setProperty("--np-pad", pad.toFixed(1) + "px");
   }
-  NOW_CHANGED = () => requestAnimationFrame(roomForNow);
-  win.addEventListener("transitionend", (e) => e.target === win && roomForNow());
-  addEventListener("resize", () => requestAnimationFrame(roomForNow));
   function stopAudio() {
     // a song playing goes on in the room as the card closes or another opens (NOW PLAYING, below); anything else stops
     const kept = PLAYER?.release?.();
