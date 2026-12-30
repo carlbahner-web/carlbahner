@@ -974,8 +974,17 @@
       /* OFF THE WORDS ON THE WALLS: on a phone it sits on the rug, where no word is. Upright it was at the top until 28 Nov
          2026, over QUOTES, and the clutter round's helper could not find the quotes page with a song playing; on its side it
          sat over LISTEN. "Do it" (Carl, 28 Nov 2026, the clutter round's quiz). */
+      /* upright it has the card's own edges, 8px in from the room's (#win.sheet), and the same 8px under it and between
+         the two. It stood 16px in on the left and ran to the room's edge on the right until 30 Dec 2026: "Why are these
+         cards out of alignment?" (Carl) */
       .upright .now-playing {
-        bottom: 12px;
+        box-sizing: border-box;
+        inset: auto 8px 8px;
+        max-width: none;
+        min-height: 62px;
+      }
+      .upright .np-words {
+        flex: 1;
       }
       @media (pointer: coarse) {
         body:not(.upright) .now-playing {
@@ -986,11 +995,11 @@
       /* and a card open on a phone upright ends above it, so nothing on the card scrolls under it (it ran under it, over
          the contact form's Subject box, until 28 Nov 2026: "Do it", the clutter round) */
       .upright.win-open:has(.now-playing) #win.sheet {
-        bottom: 84px;
+        bottom: 78px;
       }
       /* but not once someone types (THE HOME STRETCH): the card rises to the top then, song or no song */
       .upright.win-open:has(.now-playing) #win.sheet:not(.full) {
-        max-height: calc(100% - var(--half, 50%) - 84px);
+        max-height: calc(100% - var(--half, 50%) - 78px);
       }
       /* and wherever else a card open meets it (a phone on its side, a laptop window under about 1000 wide), the card's
          foot makes room for it, by as much as it covers (src/nav.mjs NOW PLAYING OUT OF THE CARD'S WAY) */
