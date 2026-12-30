@@ -34,8 +34,8 @@ const words = () => p.evaluate(() => window.__nav.words());
 const quiet = await words();
 expect(quiet.level > 0 && quiet.level < 1 && quiet.hot === null, "1. the words are not quiet with nothing hovered (the test can't start): " + JSON.stringify(quiet));
 
-// the keyboard: Tab to the first thing
-await p.keyboard.press("Tab");
+// the keyboard: Tab past the menu (src/menu.mjs) to the first thing in the room
+for (let i = 0; i < 12 && !(await p.evaluate(() => !!document.activeElement?.closest("#things"))); i++) await p.keyboard.press("Tab");
 await p.waitForTimeout(1500);
 const lit = await p.evaluate(() => ({ label: document.activeElement?.getAttribute("aria-label"), visible: document.activeElement?.matches(":focus-visible") }));
 const byKeys = await words();
