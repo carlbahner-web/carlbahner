@@ -235,7 +235,7 @@ await section("stall", async () => {
   expect(!on.paused && on.t > card.t && on.deck && !on.note, `H12. a tap on its sleeve did not carry the stopped song on (stopped at ${card.t.toFixed(1)} s): ` + JSON.stringify(on));
   // and the same in the room, on NOW PLAYING
   stall = true;
-  await p.evaluate(() => document.querySelectorAll(".sleeve-pick")[1].click());
+  await p.evaluate(() => { const b = document.querySelectorAll(".sleeve-pick")[1]; b.click(); b.click(); }); // to the front of the crate, then on
   await p.waitForFunction(() => [...document.querySelectorAll("#win audio")].some((a) => !a.paused && a.currentTime > 1), null, { timeout: 60000 });
   await close(p);
   await p.waitForFunction(() => document.querySelector(".now-playing audio")?.readyState < 3, null, { timeout: 60000 });

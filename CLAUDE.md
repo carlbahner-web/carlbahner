@@ -37,7 +37,7 @@ the code uses (THE LEAN, ONE SMOOTH MOVE, THE HOME STRETCH...) find it there and
 - Serve the folder with anything static. `node tests/render.mjs` renders a laptop window and fails on a page error;
   `node tests/nav.mjs` walks the way round the site; `node tests/holes*.mjs` recreate every hole a Godzilla round found
   and fail if one comes back; `node tests/drag.mjs` drags the room with a scripted hand and fails if a glitch comes back (seconds);
-  `node tests/sizes.mjs` fails on a fourth text size on a card; `node tests/clickmap.mjs`
+  `node tests/crate.mjs` flips through the player's crate every way a visitor can; `node tests/sizes.mjs` fails on a fourth text size on a card; `node tests/clickmap.mjs`
   colours the room by the page a click opens; `node tests/film.mjs` films options for a quiz; `node tests/lamp.mjs`
   looks at the lamp from everywhere (about 40 minutes). `NAVIGATION.md` says how they keep time.
 - Headless software WebGL draws about a frame a second. Wait for `body.loaded`, give it minutes, freeze `Date` when the
@@ -88,8 +88,11 @@ Traced from `brief/photos/03-full-set-camera-view.jpeg`. Each piece's code comme
   the red X; the one action boils. Laid out once at his laptop's size and scaled with the room, never rewrapping. A
   card's edge fades while there's more to scroll. A card is as tall as its words, with room for its last button's drawn
   line (28 Nov 2026).
-- **The player**: six songs in his order, two by two, each with what it sounds like in front (29 Dec 2026) and his part
-  on it as an -ing word at the end; a tap puts the record on the deck
+- **The player**: six songs in his order as a crate of records to flip through (THE CRATE in `src/nav.mjs`; "Build the
+  crate one", 29 Dec 2026, over two by two with the words run together under each: "makes it hard to understand"). One
+  cover in front, its record part way out, the next either side; what it sounds like is the sticker on its cover, the
+  song and his part (an -ing word) under it. It turns by the arrows, a swipe, a tap at the side or the arrow keys, and
+  goes round; a tap on the one in front puts the record on the deck
   in the console's well; the playing song's cover fades, its words keep their weight (28 Nov 2026). The song plays on
   after the card closes, with **NOW PLAYING** (back, play/pause, next, the song, ×) in the room's corner; opening the
   player again takes the song back. A song that doesn't load or stalls 6 s says so and tries again on a tap. Nothing

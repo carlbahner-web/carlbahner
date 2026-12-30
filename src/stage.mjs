@@ -80,6 +80,8 @@ export function fitStage() {
      quarters ("halfway could maybe be better?", then "yes", Carl, 28 Nov 2026, the clutter round). A laptop keeps full size. */
   const K_MIN = COARSE.matches ? 0.875 : 1;
   el.style.setProperty("--k", String(tall ? (window.PHONE_PREVIEW ? w : innerWidth) / 390 : Math.min(Math.max(w / CARD_REF, K_MIN), Math.max(w / CARD_REF, (w - 32) / 620))));
+  // the most a card may be tall on the page, for what sizes itself to be seen whole in it (index.html THE CRATE)
+  el.style.setProperty("--card-h", (tall ? h * UPRIGHT_CARD - 8 : h - 32) + "px");
   box = { left: x, top: (innerHeight - h) / 2, width: w, height: h };
   // turned while typing: the box with the cursor brought back into sight once the card has its new shape
   if (turned) setTimeout(() => document.activeElement?.scrollIntoView?.({ block: "center" }), 120);

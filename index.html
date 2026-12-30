@@ -1227,51 +1227,103 @@
         display: block;
         padding-right: 40px; /* clear of the close button */
       }
-      /* the sleeves: a grid of squares, each a track's name and length under it */
-      /* six sleeves, in threes, or twos when the card is narrow: "if i did 6, could we do groups of 2s or 3s depending on
-         the resizing?" (Carl, 2 Nov 2026). The card's own width decides, not the window's (a phone and a laptop's card) */
+      /* THE CRATE (src/nav.mjs): one cover in front, the next either side, the song and what he did under it between two
+         arrows. "Build the crate one" (Carl, 29 Dec 2026). They were covers two by two, each with its words under it, and
+         before that in threes. The card's own width decides the sizes, not the window's (a phone and a laptop's card) */
       .player {
         container-type: inline-size;
       }
-      /* then four: two by two for a moment, then three across again, smaller, so the next row shows and there are plainly
-         more: "id like the artwork to be a bit smaller so it's clear there are more than two and if i need to scroll, it's
-         obvious" (Carl, 2 Nov 2026). Two across when the card is narrow, as before */
-      /* then two by two again: "can we also make these two rows of two songs instead of a row of 3 and a row of 1?" (Carl,
-         8 Nov 2026) */
-      .sleeves {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        /* with room round them, so they come out smaller: "they should have more padding between them so they can be a
-           bit smaller" (Carl, 8 Nov 2026). 14px and 12px apart, and nothing at the sides, until then */
-        gap: 24px 40px;
-        /* room for the record sliding out of the right-hand sleeve, which the scrolling card clips: "the vinyl record gets
-           cropped by the padding?" (Carl, 9 Nov 2026). It slides out a third of a sleeve's width; 40 (44 until that day)
-           left it cut off. Not a gap between things, so not on Homegrown's scale: 64, both sides so the sleeves stay
-           centred */
-        padding: 4px 64px;
+      .crate-rack {
+        /* as big as the card's width gives it, and no bigger than leaves the title over it and the song under it in view on
+           a short card (--card-h, src/stage.mjs; --rest is all but the cover, in the card's own pixels) */
+        --rest: 170px;
+        --cover: min(55cqw, 340px, max(124px, var(--card-h, 999px) / var(--k, 1) - var(--rest)));
+        flex: none;
+        position: relative;
+        height: calc(var(--cover) + 20px);
+        /* out to the card's own clip, so a record at the side is cut by the card's edge and not short of it */
+        margin-inline: -10px;
+        overflow: hidden;
+        overflow: clip visible; /* the sides only: a sticker hangs a little below */
+        touch-action: pan-y; /* sideways is a swipe through the crate, up and down still scrolls the card */
+        user-select: none;
+        -webkit-user-select: none;
       }
-      @container (max-width: 440px) {
-        .sleeves {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          /* a narrow card (a phone) keeps its sleeves wide enough to read under: the record slides out a third of a
-             narrower sleeve, which 32 each side still leaves room for */
-          gap: 24px;
-          padding: 4px 32px;
+      /* the X's strip along the top (above), and a phone's songs run to more lines */
+      @media (pointer: coarse) {
+        .crate-rack {
+          --rest: 228px;
         }
       }
-      /* each sleeve as tall as its own name, so a longer name beside it never stretches it out of square */
+      .upright .crate-rack {
+        --rest: 252px;
+      }
       .sleeve-pick {
-        align-self: start;
-        align-content: start;
-        display: grid;
-        gap: 4px;
+        position: absolute;
+        left: calc(50% - var(--cover) / 2);
+        top: 4px;
+        width: var(--cover);
+        display: block;
         padding: 0;
         border: none;
         background: none;
-        text-align: left;
         color: inherit;
         font: inherit;
         cursor: pointer;
+      }
+      .crate-foot {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      /* every song's words in one place, so the card is as tall as its longest and never jumps as the crate turns */
+      .crate-words {
+        flex: 1;
+        display: grid;
+        align-items: center;
+        text-align: center;
+        font-size: var(--fs-small);
+        text-wrap: balance;
+      }
+      .crate-song {
+        grid-area: 1 / 1;
+      }
+      .crate-song > * {
+        display: block;
+      }
+      /* the song in front, said aloud as it turns; it is on the card already */
+      .words .crate-status {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        font-size: var(--fs-small);
+      }
+      /* THE STICKER on a new record, saying what it sounds like: stuck on by hand, in his heading face */
+      .sticker {
+        position: absolute;
+        right: -16px;
+        bottom: -10px;
+        z-index: 2;
+        padding: 11px 13px 10px;
+        color: var(--ink-on);
+        font: 400 var(--fs-small)/1.05 "DW Fairfield", system-ui, sans-serif;
+        text-align: center;
+        opacity: min(1, var(--near) * 2);
+        transform: rotate(var(--round)) scale(calc(0.55 + 0.45 * min(1, var(--near) * 1.6)));
+      }
+      .sticker span {
+        display: block;
+        white-space: nowrap;
+      }
+      /* bigger on a big cover, by the cover's own width */
+      @container cover (min-width: 250px) {
+        .sticker {
+          right: -22px;
+          padding: 14px 18px 13px;
+          font-size: var(--fs-heading);
+        }
       }
       .slot.sleeve {
         box-sizing: border-box;
@@ -1324,37 +1376,32 @@
         pointer-events: none;
         will-change: transform;
       }
-      /* the sleeve and the record in it: under the mouse the record slides out of the sleeve to the right */
+      /* the sleeve and the record in it: the one in front has its record part way out to the right */
       .sleeve-stack {
         position: relative;
+        container: cover / inline-size;
       }
       .sleeve-peek {
         position: absolute;
         inset: 3%;
+        transform: translateX(calc(26% * var(--near)));
         transition:
-          transform 0.42s cubic-bezier(0.22, 0.75, 0.28, 1),
+          translate 0.42s cubic-bezier(0.22, 0.75, 0.28, 1),
           opacity 0.2s;
       }
       .sleeve-stack .slot.sleeve {
         position: relative;
         z-index: 1;
       }
-      .sleeve-pick {
-        position: relative;
-        z-index: 0;
-      }
-      .sleeve-pick:hover,
-      .sleeve-pick:focus-visible {
-        z-index: 3;
-      }
-      /* under a mouse only: a finger's tap left the phone's hover on, so the record jumped out before it flew (NO TAP FLASH) */
+      /* and a little further under the mouse, or the keyboard. Under a mouse only: a finger's tap left the phone's hover
+         on, so the record jumped out before it flew (NO TAP FLASH) */
       @media (hover: hover) {
-        .sleeve-pick:hover .sleeve-peek {
-          transform: translateX(30%);
+        .sleeve-pick.front:hover .sleeve-peek {
+          translate: 7%;
         }
       }
-      .sleeve-pick:focus-visible .sleeve-peek {
-        transform: translateX(30%);
+      .sleeve-pick.front:focus-visible .sleeve-peek {
+        translate: 7%;
       }
       /* its record out of it, flying or on the deck: the sleeve reads as empty */
       .sleeve-pick[data-state="flying"] .sleeve-peek,
@@ -1363,13 +1410,17 @@
         opacity: 0;
         transition: none;
       }
-      .sleeve-pick[data-state="deck"] .slot.sleeve {
-        opacity: 0.55;
+      /* the card's cream over a cover: over the ones at the side, and over the one whose record is on the deck. A veil, not
+         the cover let through, or the record behind it would show */
+      .sleeve-veil {
+        position: absolute;
+        inset: 0;
+        border-radius: 10px;
+        background: #fcf7e8;
+        opacity: calc(var(--n) * 0.5);
       }
-      /* the playing song's words keep their weight: bold, they ran a line longer and pushed the covers below down under
-         the thumb; the faded cover and the deck already say which is on ("Do it", Carl, 28 Nov 2026, the clutter round) */
-      .sleeve-pick .track-name {
-        font-size: var(--fs-small);
+      .sleeve-pick[data-state="deck"] .sleeve-veil {
+        opacity: 0.45;
       }
       .sleeve-pick .len {
         min-width: 0;

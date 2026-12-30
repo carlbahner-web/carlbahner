@@ -103,6 +103,16 @@ const SONGS = [
 ];
 const COVERS = ["assets/covers/small-pools-fake-a-happy-face.webp", "assets/covers/surname-good-grief.webp", "assets/covers/king-leer-the-garden.webp", "assets/covers/honestly-night-life.webp", "assets/covers/saint-slumber-crush.webp", "assets/covers/cheerleader-the-sunshine-of-your-youth.webp"];
 
+/* each song's HYPE STICKER in the crate (THE CRATE, in src/nav.mjs): its paper, its ink, how far round it was stuck on */
+const STICKERS = [
+  ["#1f5a5e", "#fcf7e8", -6],
+  ["#fcf7e8", "#2c2c2a", 5],
+  ["#f6cc60", "#2c2c2a", -4],
+  ["#fcf7e8", "#2c2c2a", 6],
+  ["#f6cc60", "#2c2c2a", -7],
+  ["#1f5a5e", "#fcf7e8", 4],
+];
+
 /* CARL'S WORDS, off his current site (carlbahner.com/for-artists, sent as a PDF, 1 Nov 2026), word for word. Asked
    whether he wrote it or it was drafted: "I wrote it all myself". *Stars* mark the words his site sets in colour.
    What the PDF could not give stays an empty space: the photos, the songs' full titles and audio, the links, and
@@ -127,6 +137,7 @@ export const WORDS = {
     /* and what each song sounds like, in front, so someone who has never heard of the artist knows which one to play: the
        descriptions he had before for Good Grief, The Garden and Night Life, and "catchy & medicated", "sexy and sad" and
        "windows down indie" for the other three (Carl, 29 Dec 2026) */
+    /* each in three parts, " // " between them: what it sounds like (on its sticker), the song, what he did (THE CRATE) */
     tracks: ['catchy & medicated // Smallpools "Fake A Happy Face!" (GGFO remix) // Co-producing, mixing and mastering', 'fun-yet-sad indie pop // Surname "Good Grief" // Co-producing and mixing', 'introspective indie // King Leer "The Garden" // Mixing and mastering', 'ultra-catchy indie pop // Honestly "Night Life" // Mixing and mastering', 'sexy and sad // Saint Slumber "CRUSH!" // Co-producing, mixing and mastering', 'windows down indie // Cheerleader "The Sunshine of Your Youth" // Drumming and additional engineering'],
     more: "MORE SONGS ON SPOTIFY",
     // his playlist, sent 2 Nov 2026
@@ -1155,6 +1166,7 @@ export function startNav(v) {
     // Homegrown's buttons and boxes: drawn, still, but the window's one action, which boils (drawBox)
     for (const b of body.querySelectorAll(".words-button, .play")) drawBox(b, { round: b.classList.contains("play"), live: b.classList.contains("act") });
     for (const b of body.querySelectorAll(".leaf-button")) drawBox(b, { round: true });
+    for (const b of body.querySelectorAll(".sticker")) drawBox(b); // THE CRATE: still, as the card's one action boils
     // their line boiling over the picture, the corners the card's own, as his photo on the bio has: "do the quote photos need
     // rounder edges or can they match the bio photo corners?" (Carl, 3 Nov 2026); a third of their height until then
     for (const b of body.querySelectorAll(".quote-photo-box")) drawBox(b, { live: true, front: true });
@@ -1855,6 +1867,177 @@ function deckOnScreen(lift = 0, still = false) {
 // quiz, 7 Nov 2026: "Do them all")
 const LOGO_NAMES = { netflix: "Netflix", columbia: "Columbia Records", "bbc-one": "BBC One", umg: "Universal Music Group", "bright-antenna": "Bright Antenna Records", "channel-4": "Channel 4", cbs: "CBS", "sony-music": "Sony Music", nfl: "NFL", activision: "Activision", wwe: "WWE", nbc: "NBC", discovery: "Discovery", fox: "Fox" };
 const LOGOS = ["netflix", "columbia", "bbc-one", "umg", "bright-antenna", "channel-4", "cbs", "sony-music", "nfl", "activision", "wwe", "nbc", "discovery", "fox"];
+/* THE CRATE: his songs as records to flip through, one cover in front with its record part way out and the next ones
+   showing either side of it. His songs were covers two by two with a run of small words under each: "The formatting/layout
+   of the text makes it hard to understand", then, shown six ways to lay them out, "Build the crate one" (Carl, 29 Dec
+   2026). What each sounds like is on its cover as the sticker on a new record is; the song and what he did are under it.
+   It turns by the arrows (his YOU + ME card's), a swipe, a tap on a record at the side, or the arrow keys, and goes round,
+   so there is always another either side. `pos` is where the crate is, `aim` where it is going, both in records. */
+// a sticker's words on two lines as even as they go, a short one on one
+function stickerLines(t) {
+  const w = t.split(" ");
+  if (t.length <= 12 || w.length < 2) return [t];
+  const cuts = w.slice(1).map((_, i) => [w.slice(0, i + 1).join(" "), w.slice(i + 1).join(" ")]);
+  return cuts.sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length))[0];
+}
+function crate(rows, words, status) {
+  const N = rows.length,
+    SIDE = 0.72, // how far to the side the next record stands, in covers
+    rack = el("div", "crate-rack"),
+    foot = el("div", "crate-foot"),
+    text = el("div", "crate-words"),
+    back = el("button", "np-button leaf-button", { type: "button" }),
+    next = el("button", "np-button leaf-button", { type: "button" }),
+    mod = (n) => ((n % N) + N) % N;
+  back.append(icon(ARROW_BACK, "leaf-arrow"));
+  next.append(icon(ARROW_NEXT, "leaf-arrow"));
+  back.setAttribute("aria-label", "Back");
+  next.setAttribute("aria-label", "Next");
+  rack.append(...rows);
+  text.append(...words);
+  foot.append(back, text, next);
+  let pos = 0,
+    vel = 0,
+    aim = 0,
+    hand = null, // a finger or the mouse on it
+    held = false, // still, while a record slides out of its sleeve
+    running = false,
+    last = 0,
+    waiting = [];
+  const front = () => mod(Math.round(aim));
+  function lay() {
+    rows.forEach((r, i) => {
+      const o = mod(i - pos + N / 2) - N / 2, // how many records from the front, either way round
+        far = Math.abs(o),
+        n = Math.min(1, far),
+        x = Math.sign(o) * (n * SIDE + Math.max(0, far - 1) * 0.6) * 100;
+      r.style.visibility = far > 1.9 ? "hidden" : "";
+      r.style.zIndex = 20 - Math.round(far * 8);
+      r.style.transform = `translate(${x.toFixed(2)}%, ${(n * 3).toFixed(2)}%) rotate(${(o * 5).toFixed(2)}deg) scale(${(1 - 0.2 * n).toFixed(4)})`;
+      r.style.setProperty("--n", n.toFixed(3));
+      r.style.setProperty("--near", Math.max(0, 1 - n * 2.2).toFixed(3));
+      const on = i === front();
+      r.classList.toggle("front", on);
+      r.tabIndex = on ? 0 : -1;
+      r.setAttribute("aria-hidden", String(!on));
+      const a = Math.max(0, 1 - far * 3);
+      words[i].style.opacity = a.toFixed(3);
+      words[i].style.visibility = a ? "" : "hidden";
+    });
+  }
+  const still = () => !hand && pos === aim;
+  function rest() {
+    running = false;
+    for (const f of waiting.splice(0)) f();
+  }
+  function step(now) {
+    if (!rack.isConnected) return rest();
+    const dt = Math.max(0, now - last) / 1000;
+    last = now;
+    if (!held) {
+      if (hand) pos += (aim - pos) * (1 - Math.exp(-dt * 60));
+      else {
+        // no overshoot, however fast it was let go, and the same on a slow machine as a quick one
+        const w = 13,
+          d = pos - aim,
+          c = vel + w * d,
+          e = Math.exp(-w * dt);
+        pos = aim + (d + c * dt) * e;
+        vel = (vel - w * c * dt) * e;
+        if (Math.abs(pos - aim) < 0.002 && Math.abs(vel) < 0.03) ((pos = aim), (vel = 0));
+      }
+      lay();
+    }
+    if (still()) return rest();
+    requestAnimationFrame(step);
+  }
+  function run() {
+    if (running) return;
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(step);
+  }
+  function turn(to, calm = REDUCED) {
+    const had = rack.contains(document.activeElement);
+    aim = to;
+    // the keyboard stays on the record in front
+    if (had) rows[front()].focus({ preventScroll: true });
+    if (calm || !rack.isConnected) ((pos = aim), (vel = 0));
+    status.textContent = rows[front()].getAttribute("aria-label");
+    lay();
+    if (!still()) run();
+  }
+  // the short way round to record i
+  const show = (i) => i !== front() && turn(aim + (mod(i - aim + N / 2) - N / 2));
+  back.addEventListener("click", () => turn(Math.round(aim) - 1));
+  next.addEventListener("click", () => turn(Math.round(aim) + 1));
+  /* a swipe, or a drag of the mouse, sideways only: up and down still scrolls the card (touch-action in index.html) */
+  let dragged = false;
+  rack.addEventListener("pointerdown", (e) => {
+    if (e.button || !e.isPrimary) return;
+    dragged = false;
+    hand = { id: e.pointerId, x: e.clientX, y: e.clientY, from: pos, start: Math.round(aim), on: false, w: rack.querySelector(".front .sleeve").getBoundingClientRect().width * SIDE, seen: [[e.timeStamp, e.clientX]] };
+  });
+  rack.addEventListener("pointermove", (e) => {
+    if (!hand || e.pointerId !== hand.id) return;
+    if (e.pointerType === "mouse" && !e.buttons) return letGo(e);
+    const dx = e.clientX - hand.x;
+    if (!hand.on) {
+      const dy = e.clientY - hand.y;
+      if (Math.hypot(dx, dy) < 8) return;
+      dragged = true; // no longer a tap, whichever way it goes
+      if (Math.abs(dx) < Math.abs(dy)) return;
+      hand.on = true;
+      hand.x = e.clientX; // from here, so it doesn't start with a jump
+      hand.from = pos;
+      rack.setPointerCapture(e.pointerId);
+    }
+    hand.seen = [...hand.seen.filter(([t]) => e.timeStamp - t < 90), [e.timeStamp, e.clientX]];
+    aim = hand.from - (e.clientX - hand.x) / hand.w;
+    run();
+  });
+  function letGo(e) {
+    if (!hand || e.pointerId !== hand.id) return;
+    const h = hand;
+    hand = null;
+    // a press that never became a swipe leaves the crate going where it was
+    if (!h.on) return;
+    const [t0, x0] = h.seen[0],
+      v = e.timeStamp - t0 > 5 && e.type !== "pointercancel" ? (-(e.clientX - x0) / h.w / (e.timeStamp - t0)) * 1000 : 0;
+    let to = Math.round(aim + v * 0.18);
+    if (to === h.start && Math.abs(v) > 0.8) to += Math.sign(v); // a short flick is still one record
+    vel = Math.max(-12, Math.min(12, v));
+    turn(Math.max(h.start - 2, Math.min(h.start + 2, to)), false);
+  }
+  for (const type of ["pointerup", "pointercancel"]) rack.addEventListener(type, letGo);
+  // the click a swipe ends in is not a tap on a record
+  rack.addEventListener("click", (e) => dragged && ((dragged = false), e.stopPropagation(), e.preventDefault()), true);
+  // two fingers sideways on a trackpad: one record a swipe, however long it coasts
+  let swept = 0,
+    sweptAt = 0;
+  rack.addEventListener(
+    "wheel",
+    (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault(); // or the browser goes back a page
+      if (e.timeStamp - sweptAt > 140) swept = 0;
+      sweptAt = e.timeStamp;
+      if (swept === null) return;
+      swept += e.deltaX;
+      if (Math.abs(swept) > 40) (turn(Math.round(aim) + Math.sign(swept)), (swept = null));
+    },
+    { passive: false },
+  );
+  for (const e of [rack, foot])
+    e.addEventListener("keydown", (k) => {
+      if (k.key !== "ArrowLeft" && k.key !== "ArrowRight") return;
+      k.preventDefault();
+      turn(Math.round(aim) + (k.key === "ArrowLeft" ? -1 : 1));
+    });
+  lay();
+  return { rack, foot, front, show, settled: () => (still() ? Promise.resolve() : new Promise((f) => (waiting.push(f), run()))), hold: (on) => (held = on) };
+}
+
 const SHELLS = {
   /* THE PORTFOLIO PLAYER. The turntable is in the console's well, his player's drawings (props.mjs THE TURNTABLE IN
      THE WELL), so the window is the sleeves: "the card can just be the sleeves and text etc" (Carl, 2 Nov 2026). It runs
@@ -1875,26 +2058,41 @@ const SHELLS = {
     let at = -1, // the song whose record is on, or on its way
       loaded = false, // its record is on the platter
       gen = 0;
-    const shelf = el("div", "sleeves");
+    const words = [];
     const rows = TRACKS.map((src, i) => {
+      const [sound, song, part] = (W.tracks[i] || "").split(" // "),
+        [paper, ink, round] = STICKERS[i % STICKERS.length];
       const b = el("button", "sleeve-pick", { type: "button" });
+      b.setAttribute("aria-label", W.tracks[i] || "");
       // no length under it: "we can remove the times from the page" (Carl, 8 Nov 2026)
-      b.addEventListener("click", () => pick(i));
+      // the record in front goes on the deck; one at the side comes to the front first (THE CRATE)
+      b.addEventListener("click", () => (i === shelf.front() ? pick(i) : shelf.show(i)));
       const stack = el("div", "sleeve-stack");
       const peek = recordEl(COVERS[i], "sleeve-peek");
       const sleeve = slot("sleeve " + (i + 1), "sleeve");
       if (COVERS[i]) (sleeve.classList.add("cover-art"), (sleeve.style.backgroundImage = `url("${COVERS[i]}")`));
+      sleeve.append(el("div", "sleeve-veil"));
       stack.append(peek, sleeve);
-      b.append(stack, el("span", "track-name", { textContent: W.tracks[i] || "" }));
-      shelf.append(b);
+      if (sound) {
+        const st = el("div", "sticker");
+        st.style.cssText = `--fill:${paper};--ink-on:${ink};--round:${round}deg`;
+        for (const line of stickerLines(sound)) st.append(el("span", "", { textContent: line }));
+        stack.append(st);
+      }
+      b.append(stack);
+      const said = el("div", "crate-song");
+      said.append(el("b", "", { textContent: song || "" }), el("span", "", { textContent: part || "" }));
+      words.push(said);
       return b;
     });
-    box.append(shelf);
+    const turned = el("p", "crate-status", { role: "status" });
+    const shelf = crate(rows, words, turned);
+    box.append(shelf.rack, shelf.foot, turned);
     /* No hint over the sleeves: Homegrown's pointing glove floated over the first one for a day, then "I want to remove
        the glove pointer, it doesn't really fit or work for me visually or UX-wise" (Carl, 9 Nov 2026). */
     /* A SONG THAT DIDN'T LOAD: the student Godzilla officer's third hole: a song tapped as the signal dropped stayed
        silent, a second tap did nothing, and nothing said why. "Fix it: "Ugh, that one didn't load. Tap it to try again.""
-       (Carl, 9 Nov 2026, the officers' fixes quiz). The line shows under the sleeves while it can't load, and a tap on
+       (Carl, 9 Nov 2026, the officers' fixes quiz). The line shows under the songs while it can't load, and a tap on
        its sleeve loads it again from the start. */
     /* and one whose file stopped coming part way, which the deck stops turning for (the 9 Nov round's H12, A SONG THAT
        DIDN'T LOAD, OR STOPPED PART WAY) */
@@ -1931,7 +2129,9 @@ const SHELLS = {
        it all (PLAYER.cancel), so nothing lands and nothing plays after it has gone. */
     let busy = false,
       next = null;
-    async function pick(i) {
+    // (`calm`: without turning the crate to it, for a song nobody has just tapped)
+    async function pick(i, calm = false) {
+      if (!calm) shelf.show(i);
       if (busy) {
         if (i !== at) next = i;
         return;
@@ -1981,7 +2181,7 @@ const SHELLS = {
       if (next !== null && next !== at) {
         const j = next;
         next = null;
-        return pick(j);
+        return pick(j, true);
       }
       next = null;
       busy = true;
@@ -1995,7 +2195,7 @@ const SHELLS = {
       if (next !== null && next !== at) {
         const j = next;
         next = null;
-        return pick(j);
+        return pick(j, true);
       }
       next = null;
       cue("needle-down");
@@ -2019,7 +2219,11 @@ const SHELLS = {
        vanished as it landed: the record jumped when the camera had moved, turned as the deck's took over, and blinked.
        Returns the page's record, for pick() to take away once the deck's is on. */
     async function takeRecord(i) {
-      const s = sleeveOf(i);
+      const s = sleeveOf(i),
+        g = gen;
+      // once its sleeve is in front (THE CRATE): one turned away from while it waited has its record simply let down the post
+      await shelf.settled();
+      if (g !== gen || shelf.front() !== i) return null;
       // its flight over to the deck is a swoop across the screen, which Reduce Motion still calms: the deck's record
       // is simply let down the post (src/studio.mjs REDUCE MOTION IS FOR THE BIG SWOOPS)
       if (REDUCED || !s || !deckOnScreen(DECK_LIFT, true)) return null;
@@ -2027,7 +2231,7 @@ const SHELLS = {
         inset = from.width * 0.03,
         size = from.width - 2 * inset,
         peek = rows[i].querySelector(".sleeve-peek"),
-        startX = new DOMMatrix(getComputedStyle(peek).transform).e || 0,
+        startX = Math.max(0, peek.getBoundingClientRect().left - from.left - inset), // where it peeks out to, as drawn
         f = recordEl(COVERS[i], "flier");
       Object.assign(f.style, { left: from.left + inset + "px", top: from.top + inset + "px", width: size + "px", height: size + "px", zIndex: 30 });
       document.body.append(f);
@@ -2043,7 +2247,21 @@ const SHELLS = {
       /* ITS SLIDE AND ITS CUT IN ONE STEP: they were two animations, the slide drawn by the graphics chip and the cut by the
          page, and on an iPhone they drifted apart, a strip of card opening between the sleeve and the record: "there's still
          a white bar that appears and changes size" (Carl, 9 Nov 2026, on his phone). Now both are set together each frame. */
-      const at = (x) => Object.assign(f.style, { transform: `translate(${x}px,0)`, clipPath: `inset(0 0 0 ${hid(x)}px)`, webkitClipPath: `inset(0 0 0 ${hid(x)}px)` });
+      /* and from behind the sticker on the sleeve's corner, which hangs over its edge: its four corners cut out of the
+         record too, as they lie on the page (THE CRATE) */
+      const st = rows[i].querySelector(".sticker"),
+        corners = [];
+      if (st) {
+        const r = st.getBoundingClientRect(),
+          k = from.width / s.offsetWidth,
+          turn = (STICKERS[i % STICKERS.length][2] * Math.PI) / 180,
+          [w, h] = [(st.offsetWidth * k) / 2 + 1, (st.offsetHeight * k) / 2 + 1];
+        for (const [a, b] of [[-w, -h], [w, -h], [w, h], [-w, h]])
+          corners.push([r.left + r.width / 2 + a * Math.cos(turn) - b * Math.sin(turn) - from.left - inset, r.top + r.height / 2 + a * Math.sin(turn) + b * Math.cos(turn) - from.top - inset]);
+      }
+      const cut = (x) => `path(evenodd, "M${hid(x)} 0H${size}V${size}H${hid(x)}Z${corners.length ? "M" + corners.map(([a, b]) => `${Math.max(hid(x), a - x).toFixed(2)} ${b.toFixed(2)}`).join("L") + "Z" : ""}")`;
+      const at = (x) => Object.assign(f.style, { transform: `translate(${x}px,0)`, clipPath: cut(x), webkitClipPath: cut(x) });
+      shelf.hold(true); // the crate stays put while it slides, and turns once it is clear
       at(startX);
       const OUT_MS = 1000 * Math.max(0.2, (outX - startX) / outX),
         slide = bezier(0.22, 0.75, 0.28, 1);
@@ -2058,6 +2276,7 @@ const SHELLS = {
         };
         requestAnimationFrame(step);
       });
+      shelf.hold(false);
       if (!f.isConnected) return null;
       Object.assign(f.style, { clipPath: "none", webkitClipPath: "none", transform: `translate(${outX}px,0)` });
       // then over to the deck, an arc up and down, on the ease the flight had
@@ -2139,6 +2358,7 @@ const SHELLS = {
       // its song back: on the deck as it was left, the arm on the record, turning unless it was paused
       at = kept.at;
       loaded = true;
+      shelf.show(at); // and in front
       setDeck({ on: true, label: COVERS[at] || null, playing: !audio.paused, armTo: "play", drop: 0, dropTo: 0, k: audio.duration ? audio.currentTime / audio.duration : 0 });
       mark();
     }
@@ -2190,7 +2410,8 @@ const SHELLS = {
     audio.addEventListener("play", paint);
     audio.addEventListener("pause", paint);
     const onEnded = () => {
-      if (at < TRACKS.length - 1) return pick(at + 1);
+      // the crate turns on to it, unless they are looking at another
+      if (at < TRACKS.length - 1) return pick(at + 1, shelf.front() !== at);
       setDeck({ armTo: "rest", playing: false });
       paint();
     };
